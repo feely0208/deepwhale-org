@@ -610,8 +610,8 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
       </aside>
     </div>
     <p class="dl-more reveal">
-      <a class="more" href="https://deepwhale.org.cn/download.html" target="_blank" rel="noopener" data-zh="国内访问 GitHub 慢？官网下载中心提供直连下载" data-en="GitHub slow where you are? The official download center serves the same packages directly">国内访问 GitHub 慢？官网下载中心提供直连下载</a>
-      <a class="more" href="https://github.com/feely0208/deepwhale-desktop/releases" data-zh="全部版本与更新日志" data-en="All releases and changelog">全部版本与更新日志</a>
+      <a class="more" href="https://deepwhale.org.cn/download.html" target="_blank" rel="noopener" data-zh="下载遇到问题？官网下载中心有全部安装包" data-en="Trouble downloading? Every package is also on the official download center">下载遇到问题？官网下载中心有全部安装包</a>
+      <a class="more" href="https://deepwhale.org.cn/changelog.html" target="_blank" rel="noopener" data-zh="全部版本与更新日志" data-en="All releases and changelog">全部版本与更新日志</a>
     </p>
   </div>
 </section>
@@ -737,15 +737,17 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
 
   /* ============================================================
    * 版本常量 —— 发新版只改这里。
-   * 变量名和下面的拼接写法会被发版脚本按文本匹配，请勿改名或改写法：
+   * 变量名会被发版脚本按文本匹配，请勿改名：
    *   scripts/bump-site-version.js     发版时把版本号整体前移
-   *   scripts/check-homepage-links.js  发布前逐个 HEAD GitHub 附件，404 就不许发布
+   *   scripts/check-homepage-links.js  发布前逐个检查下载地址，404 就不许发布
+   * 下载地址一律走官网下载通道（DL 常量加上各自的 key）：按 key 302 到当前最新的安装包，
+   * 地址不随版本变，也不依赖任何 GitHub 仓库（桌面端与套装的新版本不再发到 GitHub）。
    * ============================================================ */
-  var GH = 'https://github.com/feely0208/deepwhale-desktop/releases/download';
-  var DESKTOP_VERSION = 'v1.0.65';            /* 深鲸桌面的 release tag */
-  var DESKTOP_VER = DESKTOP_VERSION.replace(/^v/, '');   /* 文件名里的版本号，自动跟随上面的 tag */
-  var SUITE_TAG = 'suite-v1.0.65';            /* 套装的 release tag，与桌面的 tag 不同名 */
-  var SUITE_VER = '1.0.65';                   /* 套装文件名里的版本号 */
+  var DL = 'https://deepwhale.org.cn/dl/';
+  var DESKTOP_VERSION = 'v1.0.65';            /* 深鲸桌面版本号，只用于显示 */
+  var DESKTOP_VER = DESKTOP_VERSION.replace(/^v/, '');   /* 文件名里的版本号，安装说明里用到 */
+  var SUITE_TAG = 'suite-v1.0.65';            /* 套装的 release tag；页面已不用它拼地址，发版脚本仍会一并前移 */
+  var SUITE_VER = '1.0.65';                   /* 套装版本号，只用于显示 */
   var LAWYER_VER = '0.1.14';                  /* 律师端版本号，只用于显示 */
   /* 下面几项发版脚本不维护：对应产品发新版后，要手工改这里 */
   var MOBILE_VERSION = 'v1.1.4';
@@ -756,9 +758,6 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
   var EVIDENCE_VERSION = 'v1.0.0';
   var YINGSHI_VERSION = 'v1.0.2';
   var DESENSITIZE_VERSION = 'v1.2.0';
-  /* 官网下载通道：按 key 302 到当前最新的安装包，地址不随版本变。
-     律师端与手机版没有 GitHub Release，走这里；桌面与套装仍走 GitHub Releases。 */
-  var DL = 'https://deepwhale.org.cn/dl/';
   var APPG = 'https://appgallery.huawei.com/app/detail?id=';
   var SHARE = '&channelId=SHARE&source=appshare';
 
@@ -817,23 +816,23 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
       subZh: '跨平台桌面端 · 已内置完整运行环境，装完即用', subEn: 'Cross-platform desktop · runtime bundled, works out of the box',
       items: [
       { os: 'mac-arm', you: 'mac-arm', glyph: 'mac', nameZh: 'macOS（Apple 芯片）', nameEn: 'macOS (Apple Silicon)', archZh: 'M1 及更新', archEn: 'M1 and later', fmt: 'DMG',
-        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-arm64.dmg', btnZh: '下载 DMG', btnEn: 'Download DMG',
+        href: DL + 'desktop-mac-arm', btnZh: '下载 DMG', btnEn: 'Download DMG',
         noteZh: '① 打开 dmg，把「DeepWhale Desktop」拖进「应用程序」；② 首次打开若提示「已损坏 / 无法验证开发者」，是没有 Apple 开发者证书时的正常提示，文件没有坏：右键图标 →「打开」→ 再点一次「打开」。',
         noteEn: '① Open the dmg and drag the app into Applications. ② If macOS says "damaged / cannot verify developer", that is the normal unsigned-app warning (the file is fine): right-click the icon, then Open, then Open again.' },
       { os: 'mac-x64', you: 'mac-x64', glyph: 'mac', nameZh: 'macOS（Intel）', nameEn: 'macOS (Intel)', archZh: 'Intel x64', archEn: 'Intel x64', fmt: 'DMG',
-        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x64.dmg', btnZh: '下载 DMG', btnEn: 'Download DMG',
+        href: DL + 'desktop-mac-x64', btnZh: '下载 DMG', btnEn: 'Download DMG',
         noteZh: '步骤同上。若不确定芯片型号：左上角苹果菜单 →「关于本机」，看「芯片 / 处理器」。',
         noteEn: 'Same steps as above. To check your chip: Apple menu, then About This Mac.' },
       { os: 'win', you: 'win', glyph: 'win', nameZh: 'Windows', nameEn: 'Windows', archZh: 'Windows 10 / 11 · x64', archEn: 'Windows 10 / 11 · x64', fmt: 'EXE',
-        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x64-Setup.exe', btnZh: '下载 EXE', btnEn: 'Download EXE',
+        href: DL + 'desktop-win', btnZh: '下载 EXE', btnEn: 'Download EXE',
         noteZh: '双击安装，一路「下一步」，装完自动创建开始菜单与桌面快捷方式。若弹出「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」（未购买代码签名证书，属正常提示，文件没有坏）。',
         noteEn: 'Run the installer and click Next through it; Start Menu and desktop shortcuts are created automatically. If SmartScreen warns, choose More info and then Run anyway (normal for an unsigned build).' },
       { os: 'linux-appimage', you: 'linux-appimage', glyph: 'linux', nameZh: 'Linux（AppImage）', nameEn: 'Linux (AppImage)', archZh: '通用 · 免安装便携版', archEn: 'Universal · portable', fmt: 'AppImage',
-        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage', btnZh: '下载 AppImage', btnEn: 'Download AppImage',
+        href: DL + 'desktop-linux-appimage', btnZh: '下载 AppImage', btnEn: 'Download AppImage',
         noteZh: '先在终端加执行权限再运行：<code>chmod +x DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage</code>。建议放到固定目录（如 <code>~/Applications</code>）后再用。',
         noteEn: 'Make it executable first: <code>chmod +x DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage</code>. Keeping it in a permanent folder such as <code>~/Applications</code> is recommended.' },
       { os: 'linux-deb', glyph: 'linux', nameZh: 'Linux（deb）', nameEn: 'Linux (deb)', archZh: 'Debian / Ubuntu', archEn: 'Debian / Ubuntu', fmt: 'DEB',
-        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb', btnZh: '下载 deb', btnEn: 'Download .deb',
+        href: DL + 'desktop-linux-deb', btnZh: '下载 deb', btnEn: 'Download .deb',
         noteZh: '双击用软件中心安装（会要求输入开机密码），或终端执行 <code>sudo apt install ./DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb</code>。',
         noteEn: 'Double-click to install via Software Center, or run <code>sudo apt install ./DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb</code>.' }
     ] },
@@ -929,19 +928,19 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
       subZh: '一个压缩包下齐桌面端与律师端 · 只给需要律师功能的用户', subEn: 'Desktop + Lawyer in one archive · for legal users',
       items: [
       { os: 'suite-win', you: 'win', glyph: 'win', nameZh: 'Windows x64', nameEn: 'Windows x64', archZh: 'Windows 10 / 11', archEn: 'Windows 10 / 11', fmt: 'ZIP',
-        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-Windows-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        href: DL + 'suite-win', btnZh: '下载套装', btnEn: 'Download Suite',
         noteZh: '包内含：深鲸桌面安装包 + 深鲸律师端安装包 + 安装说明。两个都装完后，先打开一次律师端完成激活，再在深鲸桌面里新建会话选择「法律模式」，律师端就会自动弹出。',
         noteEn: 'Contains both installers plus a readme. After installing both, open the Lawyer app once to activate it; then pick Legal Mode for a new session in DeepWhale Desktop and it opens automatically.' },
       { os: 'suite-mac-arm', you: 'mac-arm', glyph: 'mac', nameZh: 'macOS（Apple 芯片）', nameEn: 'macOS (Apple Silicon)', archZh: 'M1 及更新', archEn: 'M1 and later', fmt: 'ZIP',
-        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-macOS-arm64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        href: DL + 'suite-mac-arm', btnZh: '下载套装', btnEn: 'Download Suite',
         noteZh: '包内含：桌面端 zip + 律师端 zip + 安装说明。把两个 App 都拖进「应用程序」后打开律师端激活即可（macOS 拖进「应用程序」时协议自动登记）。',
         noteEn: 'Contains the Desktop zip, the Lawyer zip and a readme. Drag both apps into Applications, then open the Lawyer app to activate (macOS registers the protocol on install).' },
       { os: 'suite-mac-x64', you: 'mac-x64', glyph: 'mac', nameZh: 'macOS（Intel）', nameEn: 'macOS (Intel)', archZh: 'Intel 芯片', archEn: 'Intel x64', fmt: 'ZIP',
-        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-macOS-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        href: DL + 'suite-mac-x64', btnZh: '下载套装', btnEn: 'Download Suite',
         noteZh: '适用于 Intel 芯片的 Mac，步骤同上：把两个 App 都拖进「应用程序」后打开律师端激活即可。',
         noteEn: 'For Intel-based Macs, same steps: drag both apps into Applications, then open the Lawyer app to activate.' },
       { os: 'suite-linux', you: 'linux-appimage', glyph: 'linux', nameZh: 'Linux x64', nameEn: 'Linux x64', archZh: '通用', archEn: 'Universal', fmt: 'ZIP',
-        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-Linux-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        href: DL + 'suite-linux', btnZh: '下载套装', btnEn: 'Download Suite',
         noteZh: '包内含：桌面端 AppImage + 律师端 AppImage + 安装说明。两个都加执行权限，先运行一次律师端登记协议，再运行桌面端。',
         noteEn: 'Contains both AppImages plus a readme. chmod +x both, run the Lawyer one once to register the protocol, then run Desktop.' }
     ] }

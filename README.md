@@ -11,7 +11,8 @@
 
 ## 修改与发版
 
-1. 改 `index.html`。发新版时只改文件顶部的版本常量（`DESKTOP_VERSION`、`SUITE_TAG`、`SUITE_VER`、`LAWYER_VER` 等）。变量名和下载地址的拼接写法会被发版脚本按文本匹配，不要改名或改写法。
+1. 改 `index.html`。发新版时只改文件顶部的版本常量（`DESKTOP_VERSION`、`SUITE_TAG`、`SUITE_VER`、`LAWYER_VER` 等）。变量名会被发版脚本按文本匹配，不要改名。下载地址全部走官网下载通道（`https://deepwhale.org.cn/dl/<key>`，按 key 跳转到最新安装包），地址不随版本变。
+   发版前用桌面端私有仓里的脚本检查链接：`node scripts/check-homepage-links.js --pages <本仓的 index.html>`。
 2. 推送到 `main`，GitHub Pages 自动部署，一两分钟后生效。
 
 ## 相关
