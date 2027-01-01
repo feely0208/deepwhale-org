@@ -7,6 +7,15 @@
 <meta name="description" content="深鲸（DeepWhale）：把 DeepSeek Harness 装进原生窗口的跨平台桌面壳与移动客户端。免费开源（MIT）。">
 <meta name="theme-color" content="#05070C">
 <link rel="icon" type="image/png" href="assets/icon.png">
+<script>
+/* 尽早恢复访客上次选择的主题，避免首屏闪一下深色/浅色 */
+(function () {
+  try {
+    var t = localStorage.getItem('dw_theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) { /* 隐私模式下读不到，保持默认深色 */ }
+})();
+</script>
 <style>
 /* ============================================================
  * 可调参数都在这里：换强调色、字号、间距只改这一段
@@ -103,6 +112,12 @@ code{font:500 .9em var(--font-mono)}
 .lang button{appearance:none;border:0;background:transparent;color:var(--muted);min-width:40px;min-height:34px;padding:0 10px;font:600 var(--t-small)/1 var(--font-body);cursor:pointer;transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
 .lang button + button{border-left:1px solid var(--line-2)}
 .lang button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line-2);border-radius:50%;background:rgba(255,255,255,.04);color:var(--ink-2);cursor:pointer;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.theme-btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34);color:var(--fg)}
+.theme-btn svg{display:block}
+.theme-btn .i-moon{display:none}
+html[data-theme="light"] .theme-btn .i-sun{display:none}
+html[data-theme="light"] .theme-btn .i-moon{display:block}
 
 /* ===== 首屏 ===== */
 .hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:min(100vh,860px);min-height:min(100dvh,860px);padding:136px 0 var(--s-8);overflow:hidden}
@@ -119,6 +134,8 @@ code{font:500 .9em var(--font-mono)}
 .plats{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);margin-top:var(--s-5);color:var(--muted);font-size:var(--t-small)}
 .plats li{display:inline-flex;align-items:center;gap:var(--s-2)}
 .plats svg{color:var(--glow)}
+.bm{color:#f5f5f7}
+html[data-theme="light"] .bm{color:#1B2A45}
 .pick{margin-top:var(--s-6)}
 .pick-line{font:500 var(--t-micro)/1.6 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3);margin-top:var(--s-3)}
@@ -485,11 +502,13 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
 }
 @media (max-width:760px){
   .duo{grid-auto-rows:1fr}               /* 堆叠的商店应用卡保持等高 */
-  .nav{left:var(--s-4);right:var(--s-4);top:10px;max-width:none;width:auto;flex-wrap:wrap;gap:var(--s-2) var(--s-4);padding:8px 8px 8px 12px;transform:none}
+  .nav{left:var(--s-4);right:var(--s-4);top:10px;max-width:none;width:auto;flex-wrap:wrap;gap:var(--s-2) var(--s-2);padding:8px 8px 8px 12px;transform:none}
   .nav.on{background:rgba(8,12,20,.9)}
+  html[data-theme="light"] .nav.on{background:rgba(255,255,255,.94)}
+  .theme-btn{margin-left:auto}
+  .lang{margin-left:0}
   .nav nav{order:3;flex-basis:100%;gap:var(--s-5);padding-top:var(--s-2);border-top:1px solid var(--line)}
   .gh-t{display:none}
-  .lang{margin-left:auto}
   .hero{padding-top:150px}
   .totop{right:16px;bottom:16px;width:46px;height:46px}
 }
@@ -519,6 +538,59 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
   .prodcard > .grp-ico{width:52px;height:52px}
 }
 
+/* ===== 浅色主题：只覆盖颜色（结构与深色完全一致） ===== */
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F5F8FD;
+  --bg-2:#ECF2FA;
+  --surface:#FFFFFF;
+  --surface-2:#F8FAFF;
+  --line:rgba(12,28,58,.10);
+  --line-2:rgba(12,28,58,.22);
+  --fg:#0A1220;
+  --ink-2:#26344C;
+  --muted:#5B6B84;
+  --glow:#2C63CC;
+  --accent:#D97706;
+  --on-accent:#1C1206;
+  --on-glow:#FFFFFF;
+  --band-bg:#E7EFFF;
+  --band-fg:#070B14;
+  --band-2:#2B3A55;
+}
+html[data-theme="light"] body::after{opacity:.025;filter:invert(1)}
+html[data-theme="light"] .btn,
+html[data-theme="light"] .motion,
+html[data-theme="light"] .theme-btn{background:rgba(12,28,58,.04)}
+html[data-theme="light"] .btn:hover,
+html[data-theme="light"] .motion:hover,
+html[data-theme="light"] .theme-btn:hover{background:rgba(12,28,58,.09);border-color:rgba(12,28,58,.3)}
+html[data-theme="light"] .nav.on{background:rgba(255,255,255,.84)}
+html[data-theme="light"] .totop{background:rgba(255,255,255,.9);box-shadow:0 14px 34px -14px rgba(12,28,58,.28),inset 0 1px 0 rgba(255,255,255,.85)}
+html[data-theme="light"] .totop:hover{background:#FFFFFF;color:var(--glow);border-color:rgba(44,99,204,.55)}
+html[data-theme="light"] .os-ico{background:rgba(12,28,58,.04)}
+html[data-theme="light"] .note > div{background:#FFFFFF;border-color:rgba(12,28,58,.16);box-shadow:0 24px 60px -22px rgba(12,28,58,.35)}
+html[data-theme="light"] .pair-box{background:rgba(12,28,58,.03)}
+html[data-theme="light"] .pair-box:hover{background:rgba(12,28,58,.055)}
+html[data-theme="light"] .pair-box.you{background:linear-gradient(180deg,rgba(44,99,204,.08),rgba(12,28,58,.03) 70%)}
+html[data-theme="light"] .ill-box{fill:rgba(12,28,58,.03);stroke:rgba(12,28,58,.2)}
+html[data-theme="light"] .ill-dim{fill:rgba(12,28,58,.28)}
+html[data-theme="light"] .ill-soft{stroke:rgba(12,28,58,.3)}
+html[data-theme="light"] .ill-fill{fill:rgba(44,99,204,.14)}
+html[data-theme="light"] .ill-bar{stroke:rgba(44,99,204,.4)}
+html[data-theme="light"] .card,
+html[data-theme="light"] .tile,
+html[data-theme="light"] .feat,
+html[data-theme="light"] .prod,
+html[data-theme="light"] .app,
+html[data-theme="light"] .skill,
+html[data-theme="light"] .prodcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-theme="light"] .card.warn h3,
+html[data-theme="light"] .card.warn h3 svg,
+html[data-theme="light"] .card.warn li::before{color:#A05A00}
+html[data-theme="light"] .card.warn li::before{border-color:rgba(160,90,0,.5)}
+html[data-theme="light"] .mk{color:#A05A00}
+
 /* ===== 减少动效：所有状态直接到位 ===== */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -534,7 +606,7 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
 <a class="skip" href="#download" data-zh="跳到下载" data-en="Skip to downloads">跳到下载</a>
 
 <!-- 系统标志 sprite：由 .build/brands.py 生成，不要手改。路径来自 Simple Icons（CC0），商标归各公司所有，只用来标明支持哪个系统 -->
-<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="bm-win" viewBox="0 0 24 24"><path fill="#2a9cf0" d="M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623"/></symbol><symbol id="bm-mac" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="bm-linux" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M12.504 0q-.232 0-.48.021c-4.226.333-3.105 4.807-3.17 6.298c-.076 1.092-.3 1.953-1.05 3.02c-.885 1.051-2.127 2.75-2.716 4.521c-.278.832-.41 1.684-.287 2.489a.4.4 0 0 0-.11.135c-.26.268-.45.6-.663.839c-.199.199-.485.267-.797.4c-.313.136-.658.269-.864.68c-.09.189-.136.394-.132.602c0 .199.027.4.055.536c.058.399.116.728.04.97c-.249.68-.28 1.145-.106 1.484c.174.334.535.47.94.601c.81.2 1.91.135 2.774.6c.926.466 1.866.67 2.616.47c.526-.116.97-.464 1.208-.946c.587-.003 1.23-.269 2.26-.334c.699-.058 1.574.267 2.577.2c.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071s1.592-.536 2.257-1.306c.631-.765 1.683-1.084 2.378-1.503c.348-.199.629-.469.649-.853c.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926c-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.36.36 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694c-.533-1.41-1.465-2.638-2.175-3.483c-.796-1.005-1.576-1.957-1.56-3.368c.026-2.152.236-6.133-3.544-6.139m.529 3.405h.013c.213 0 .396.062.584.198c.19.135.33.332.438.533c.105.259.158.459.166.724c0-.02.006-.04.006-.06v.105l-.004-.021l-.004-.024a1.8 1.8 0 0 1-.15.706a.95.95 0 0 1-.213.335a1 1 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.3 1.3 0 0 0-.22-.066c.05-.06.146-.133.183-.198q.08-.193.088-.402v-.02a1.2 1.2 0 0 0-.061-.4c-.045-.134-.101-.2-.183-.333c-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 0 0-.205.334a1.2 1.2 0 0 0-.09.4v.019q.002.134.02.267c-.193-.067-.438-.135-.607-.202a2 2 0 0 1-.018-.2v-.02a1.8 1.8 0 0 1 .15-.768a1.08 1.08 0 0 1 .43-.533a1 1 0 0 1 .594-.2zm-2.962.059h.036c.142 0 .27.048.399.135c.146.129.264.288.344.465c.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024c-.152.055-.274.135-.393.2q.018-.136.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.6.6 0 0 0-.166-.267a.25.25 0 0 0-.183-.064h-.021c-.071.006-.13.04-.186.132a.55.55 0 0 0-.12.27a1 1 0 0 0-.023.33v.015c.012.135.037.2.08.334c.046.134.098.2.166.268q.014.014.034.024c-.07.057-.117.07-.176.136a.3.3 0 0 1-.131.068a2.6 2.6 0 0 1-.275-.402a1.8 1.8 0 0 1-.155-.667a1.8 1.8 0 0 1 .08-.668a1.4 1.4 0 0 1 .283-.535c.128-.133.26-.2.418-.2m1.37 1.706c.332 0 .733.065 1.216.399c.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.57.57 0 0 1 .016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465c-.276.135-.588.292-1.012.267a1.1 1.1 0 0 1-.448-.067a4 4 0 0 1-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71q-.104-.403.193-.6c.224-.135.38-.271.483-.336c.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601c.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473c.286.534.855 1.659 1.102 3.024c.156-.005.33.018.513.064c.646-1.671-.546-3.467-1.089-3.966c-.22-.2-.232-.335-.123-.335c.59.534 1.365 1.572 1.646 2.757c.13.535.16 1.104.021 1.67c.067.028.135.06.205.067c1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224c-.915-.4-1.646-.336-1.77.465c-.008.043-.013.066-.018.135c-.068.023-.139.053-.209.064c-.43.268-.662.669-.793 1.187c-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35c-1.5 1.072-3.58 1.538-5.348.334a2.7 2.7 0 0 0-.402-.533a1.5 1.5 0 0 0-.275-.333c.182 0 .338-.03.465-.067a.62.62 0 0 0 .314-.334c.108-.267 0-.697-.345-1.163s-.931-.995-1.788-1.521c-.63-.4-.986-.87-1.15-1.396c-.165-.534-.143-1.085-.015-1.645c.245-1.07.873-2.11 1.274-2.763c.107-.065.037.135-.408.974c-.396.751-1.14 2.497-.122 3.854a8.1 8.1 0 0 1 .647-2.876c.564-1.278 1.743-3.504 1.836-5.268c.048.036.217.135.289.202c.218.133.38.333.59.465c.21.201.477.335.876.335q.058.005.11.006c.412 0 .73-.134.997-.268c.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377c.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876c.085.4.154.78.409 1.066c.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595c-.63.401-1.746.712-2.457 1.57c-.618.737-1.37 1.14-2.036 1.191c-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69c.176-.668.428-1.344.463-1.897c.037-.714.076-1.335.195-1.814c.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01q.08 0 .157.014c.376.055.706.333 1.023.752l.91 1.664l.003.003c.243.533.754 1.064 1.189 1.637c.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294c-.645.135-1.52.002-2.395-.464c-.968-.536-2.118-.469-2.857-.602q-.553-.1-.723-.4c-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118c-.055-.401-.083-.71.043-.94c.16-.334.396-.4.69-.533c.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838c.19-.201.38-.336.663-.336m7.159-9.074c-.435.201-.945.535-1.488.535c-.542 0-.97-.267-1.28-.466c-.154-.134-.28-.268-.373-.335c-.164-.134-.144-.333-.074-.333c.109.016.129.134.199.2c.096.066.215.2.36.333c.292.2.68.467 1.167.467c.485 0 1.053-.267 1.398-.466c.195-.135.445-.334.648-.467c.156-.136.149-.267.279-.267c.128.016.034.134-.147.332a8 8 0 0 1-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05c.074-.043.18-.027.26.004c.063 0 .16.067.15.135c-.006.049-.085.066-.135.066c-.055 0-.092-.043-.141-.068c-.052-.018-.146-.008-.163-.065m-.551 0c-.02.058-.113.049-.166.066c-.047.025-.086.068-.14.068c-.05 0-.13-.02-.136-.068c-.01-.066.088-.133.15-.133c.08-.031.184-.047.259-.005c.019.009.036.03.03.05v.02h.003z"/></symbol><symbol id="bm-harmony" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M1.861 0H3.59v3.548h3.861V0H9.19v8.883H7.458V5.136H3.59v3.746H1.858Zm11.993 0h1.706l2.809 4.7h.1L21.278 0h1.719v8.883h-1.719v-4.38l.1-1.489h-.1l-2.334 3.983h-1.039l-2.347-3.983h-.1l.1 1.489v4.38h-1.706Zm4.702 21.648a4 4 0 0 1-1.154-.161a3.4 3.4 0 0 1-1.01-.484a3.5 3.5 0 0 1-.8-.782a3.8 3.8 0 0 1-.538-1.092l1.666-.62a2.4 2.4 0 0 0 .643 1.116a1.68 1.68 0 0 0 1.207.434a2.2 2.2 0 0 0 .524-.062a1.8 1.8 0 0 0 .459-.2a1 1 0 0 0 .328-.335a.9.9 0 0 0 .118-.459a1.05 1.05 0 0 0-.092-.447a1 1 0 0 0-.315-.373a2.5 2.5 0 0 0-.564-.335a8 8 0 0 0-.852-.335l-.577-.2a5 5 0 0 1-.774-.335a3.4 3.4 0 0 1-.7-.509a2.7 2.7 0 0 1-.525-.695a2.1 2.1 0 0 1-.2-.918a2.25 2.25 0 0 1 .21-.968a2.4 2.4 0 0 1 .616-.794a2.9 2.9 0 0 1 .957-.533a3.7 3.7 0 0 1 1.246-.2a3.6 3.6 0 0 1 1.22.186a2.8 2.8 0 0 1 .879.459a2.5 2.5 0 0 1 .59.608a3 3 0 0 1 .328.633l-1.56.62a1.55 1.55 0 0 0-.485-.67a1.4 1.4 0 0 0-.944-.3a1.66 1.66 0 0 0-.957.261a.75.75 0 0 0-.38.658a.84.84 0 0 0 .367.682a4.2 4.2 0 0 0 1.167.534l.59.186a6.3 6.3 0 0 1 1.023.434a3 3 0 0 1 .8.57a2.2 2.2 0 0 1 .511.769a2.4 2.4 0 0 1 .183.98a2.3 2.3 0 0 1-.3 1.2a2.6 2.6 0 0 1-.747.819a3.4 3.4 0 0 1-1.036.484a4.2 4.2 0 0 1-1.128.161Zm-13.028 0a4.44 4.44 0 0 1-3.23-1.34a4.8 4.8 0 0 1-.956-1.476a4.9 4.9 0 0 1-.339-1.824a4.8 4.8 0 0 1 .339-1.811a4.6 4.6 0 0 1 .956-1.477a4.4 4.4 0 0 1 1.427-.992a4.5 4.5 0 0 1 1.8-.36a4.4 4.4 0 0 1 1.79.36a4.3 4.3 0 0 1 1.44.992a4.4 4.4 0 0 1 .944 1.477a4.7 4.7 0 0 1 .351 1.811a4.8 4.8 0 0 1-.351 1.824a4.6 4.6 0 0 1-.944 1.476a4.5 4.5 0 0 1-3.23 1.34Zm0-1.588a2.8 2.8 0 0 0 1.125-.223a2.8 2.8 0 0 0 .92-.621a2.7 2.7 0 0 0 .617-.955a3.3 3.3 0 0 0 .23-1.253a3.2 3.2 0 0 0-.23-1.24a2.7 2.7 0 0 0-.617-.968a2.8 2.8 0 0 0-.92-.62a2.8 2.8 0 0 0-1.125-.223a2.86 2.86 0 0 0-2.057.844a3 3 0 0 0-.617.968a3.4 3.4 0 0 0-.218 1.24a3.5 3.5 0 0 0 .218 1.253a3 3 0 0 0 .617.955a2.86 2.86 0 0 0 2.057.843m-3.297 2.428h6.5V24h-6.5Z"/></symbol><symbol id="bm-android" viewBox="0 0 24 24"><path fill="#3ddc84" d="M18.44 5.559q-1.015 1.748-2.028 3.498q-.055-.023-.111-.043a12.1 12.1 0 0 0-8.68.033C7.537 8.897 5.868 6.026 5.6 5.56a1 1 0 0 0-.141-.19a1.104 1.104 0 0 0-1.768 1.298c1.947 3.37-.096-.216 1.948 3.36c.017.03-.495.263-1.393 1.017C2.9 12.176.452 14.772 0 18.99h24a11.7 11.7 0 0 0-.746-3.068a12.1 12.1 0 0 0-2.74-4.184a12 12 0 0 0-2.131-1.687c.66-1.122 1.312-2.256 1.965-3.385a1.11 1.11 0 0 0-.008-1.12a1.1 1.1 0 0 0-.852-.532c-.522-.054-.939.313-1.049.545m-.04 8.46c.395.593.324 1.331-.156 1.65c-.48.32-1.188.1-1.582-.493s-.324-1.33.156-1.65c.473-.316 1.182-.11 1.582.494m-11.193-.492c.48.32.55 1.058.156 1.65c-.394.593-1.103.815-1.584.495c-.48-.32-.55-1.058-.156-1.65c.4-.603 1.109-.811 1.584-.495"/></symbol></svg>
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="bm-win" viewBox="0 0 24 24"><path fill="#2a9cf0" d="M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623"/></symbol><symbol id="bm-mac" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="bm-linux" viewBox="0 0 24 24"><path fill="currentColor" d="M12.504 0q-.232 0-.48.021c-4.226.333-3.105 4.807-3.17 6.298c-.076 1.092-.3 1.953-1.05 3.02c-.885 1.051-2.127 2.75-2.716 4.521c-.278.832-.41 1.684-.287 2.489a.4.4 0 0 0-.11.135c-.26.268-.45.6-.663.839c-.199.199-.485.267-.797.4c-.313.136-.658.269-.864.68c-.09.189-.136.394-.132.602c0 .199.027.4.055.536c.058.399.116.728.04.97c-.249.68-.28 1.145-.106 1.484c.174.334.535.47.94.601c.81.2 1.91.135 2.774.6c.926.466 1.866.67 2.616.47c.526-.116.97-.464 1.208-.946c.587-.003 1.23-.269 2.26-.334c.699-.058 1.574.267 2.577.2c.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071s1.592-.536 2.257-1.306c.631-.765 1.683-1.084 2.378-1.503c.348-.199.629-.469.649-.853c.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926c-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.36.36 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694c-.533-1.41-1.465-2.638-2.175-3.483c-.796-1.005-1.576-1.957-1.56-3.368c.026-2.152.236-6.133-3.544-6.139m.529 3.405h.013c.213 0 .396.062.584.198c.19.135.33.332.438.533c.105.259.158.459.166.724c0-.02.006-.04.006-.06v.105l-.004-.021l-.004-.024a1.8 1.8 0 0 1-.15.706a.95.95 0 0 1-.213.335a1 1 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.3 1.3 0 0 0-.22-.066c.05-.06.146-.133.183-.198q.08-.193.088-.402v-.02a1.2 1.2 0 0 0-.061-.4c-.045-.134-.101-.2-.183-.333c-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 0 0-.205.334a1.2 1.2 0 0 0-.09.4v.019q.002.134.02.267c-.193-.067-.438-.135-.607-.202a2 2 0 0 1-.018-.2v-.02a1.8 1.8 0 0 1 .15-.768a1.08 1.08 0 0 1 .43-.533a1 1 0 0 1 .594-.2zm-2.962.059h.036c.142 0 .27.048.399.135c.146.129.264.288.344.465c.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024c-.152.055-.274.135-.393.2q.018-.136.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.6.6 0 0 0-.166-.267a.25.25 0 0 0-.183-.064h-.021c-.071.006-.13.04-.186.132a.55.55 0 0 0-.12.27a1 1 0 0 0-.023.33v.015c.012.135.037.2.08.334c.046.134.098.2.166.268q.014.014.034.024c-.07.057-.117.07-.176.136a.3.3 0 0 1-.131.068a2.6 2.6 0 0 1-.275-.402a1.8 1.8 0 0 1-.155-.667a1.8 1.8 0 0 1 .08-.668a1.4 1.4 0 0 1 .283-.535c.128-.133.26-.2.418-.2m1.37 1.706c.332 0 .733.065 1.216.399c.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.57.57 0 0 1 .016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465c-.276.135-.588.292-1.012.267a1.1 1.1 0 0 1-.448-.067a4 4 0 0 1-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71q-.104-.403.193-.6c.224-.135.38-.271.483-.336c.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601c.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473c.286.534.855 1.659 1.102 3.024c.156-.005.33.018.513.064c.646-1.671-.546-3.467-1.089-3.966c-.22-.2-.232-.335-.123-.335c.59.534 1.365 1.572 1.646 2.757c.13.535.16 1.104.021 1.67c.067.028.135.06.205.067c1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224c-.915-.4-1.646-.336-1.77.465c-.008.043-.013.066-.018.135c-.068.023-.139.053-.209.064c-.43.268-.662.669-.793 1.187c-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35c-1.5 1.072-3.58 1.538-5.348.334a2.7 2.7 0 0 0-.402-.533a1.5 1.5 0 0 0-.275-.333c.182 0 .338-.03.465-.067a.62.62 0 0 0 .314-.334c.108-.267 0-.697-.345-1.163s-.931-.995-1.788-1.521c-.63-.4-.986-.87-1.15-1.396c-.165-.534-.143-1.085-.015-1.645c.245-1.07.873-2.11 1.274-2.763c.107-.065.037.135-.408.974c-.396.751-1.14 2.497-.122 3.854a8.1 8.1 0 0 1 .647-2.876c.564-1.278 1.743-3.504 1.836-5.268c.048.036.217.135.289.202c.218.133.38.333.59.465c.21.201.477.335.876.335q.058.005.11.006c.412 0 .73-.134.997-.268c.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377c.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876c.085.4.154.78.409 1.066c.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595c-.63.401-1.746.712-2.457 1.57c-.618.737-1.37 1.14-2.036 1.191c-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69c.176-.668.428-1.344.463-1.897c.037-.714.076-1.335.195-1.814c.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01q.08 0 .157.014c.376.055.706.333 1.023.752l.91 1.664l.003.003c.243.533.754 1.064 1.189 1.637c.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294c-.645.135-1.52.002-2.395-.464c-.968-.536-2.118-.469-2.857-.602q-.553-.1-.723-.4c-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118c-.055-.401-.083-.71.043-.94c.16-.334.396-.4.69-.533c.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838c.19-.201.38-.336.663-.336m7.159-9.074c-.435.201-.945.535-1.488.535c-.542 0-.97-.267-1.28-.466c-.154-.134-.28-.268-.373-.335c-.164-.134-.144-.333-.074-.333c.109.016.129.134.199.2c.096.066.215.2.36.333c.292.2.68.467 1.167.467c.485 0 1.053-.267 1.398-.466c.195-.135.445-.334.648-.467c.156-.136.149-.267.279-.267c.128.016.034.134-.147.332a8 8 0 0 1-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05c.074-.043.18-.027.26.004c.063 0 .16.067.15.135c-.006.049-.085.066-.135.066c-.055 0-.092-.043-.141-.068c-.052-.018-.146-.008-.163-.065m-.551 0c-.02.058-.113.049-.166.066c-.047.025-.086.068-.14.068c-.05 0-.13-.02-.136-.068c-.01-.066.088-.133.15-.133c.08-.031.184-.047.259-.005c.019.009.036.03.03.05v.02h.003z"/></symbol><symbol id="bm-harmony" viewBox="0 0 24 24"><path fill="currentColor" d="M1.861 0H3.59v3.548h3.861V0H9.19v8.883H7.458V5.136H3.59v3.746H1.858Zm11.993 0h1.706l2.809 4.7h.1L21.278 0h1.719v8.883h-1.719v-4.38l.1-1.489h-.1l-2.334 3.983h-1.039l-2.347-3.983h-.1l.1 1.489v4.38h-1.706Zm4.702 21.648a4 4 0 0 1-1.154-.161a3.4 3.4 0 0 1-1.01-.484a3.5 3.5 0 0 1-.8-.782a3.8 3.8 0 0 1-.538-1.092l1.666-.62a2.4 2.4 0 0 0 .643 1.116a1.68 1.68 0 0 0 1.207.434a2.2 2.2 0 0 0 .524-.062a1.8 1.8 0 0 0 .459-.2a1 1 0 0 0 .328-.335a.9.9 0 0 0 .118-.459a1.05 1.05 0 0 0-.092-.447a1 1 0 0 0-.315-.373a2.5 2.5 0 0 0-.564-.335a8 8 0 0 0-.852-.335l-.577-.2a5 5 0 0 1-.774-.335a3.4 3.4 0 0 1-.7-.509a2.7 2.7 0 0 1-.525-.695a2.1 2.1 0 0 1-.2-.918a2.25 2.25 0 0 1 .21-.968a2.4 2.4 0 0 1 .616-.794a2.9 2.9 0 0 1 .957-.533a3.7 3.7 0 0 1 1.246-.2a3.6 3.6 0 0 1 1.22.186a2.8 2.8 0 0 1 .879.459a2.5 2.5 0 0 1 .59.608a3 3 0 0 1 .328.633l-1.56.62a1.55 1.55 0 0 0-.485-.67a1.4 1.4 0 0 0-.944-.3a1.66 1.66 0 0 0-.957.261a.75.75 0 0 0-.38.658a.84.84 0 0 0 .367.682a4.2 4.2 0 0 0 1.167.534l.59.186a6.3 6.3 0 0 1 1.023.434a3 3 0 0 1 .8.57a2.2 2.2 0 0 1 .511.769a2.4 2.4 0 0 1 .183.98a2.3 2.3 0 0 1-.3 1.2a2.6 2.6 0 0 1-.747.819a3.4 3.4 0 0 1-1.036.484a4.2 4.2 0 0 1-1.128.161Zm-13.028 0a4.44 4.44 0 0 1-3.23-1.34a4.8 4.8 0 0 1-.956-1.476a4.9 4.9 0 0 1-.339-1.824a4.8 4.8 0 0 1 .339-1.811a4.6 4.6 0 0 1 .956-1.477a4.4 4.4 0 0 1 1.427-.992a4.5 4.5 0 0 1 1.8-.36a4.4 4.4 0 0 1 1.79.36a4.3 4.3 0 0 1 1.44.992a4.4 4.4 0 0 1 .944 1.477a4.7 4.7 0 0 1 .351 1.811a4.8 4.8 0 0 1-.351 1.824a4.6 4.6 0 0 1-.944 1.476a4.5 4.5 0 0 1-3.23 1.34Zm0-1.588a2.8 2.8 0 0 0 1.125-.223a2.8 2.8 0 0 0 .92-.621a2.7 2.7 0 0 0 .617-.955a3.3 3.3 0 0 0 .23-1.253a3.2 3.2 0 0 0-.23-1.24a2.7 2.7 0 0 0-.617-.968a2.8 2.8 0 0 0-.92-.62a2.8 2.8 0 0 0-1.125-.223a2.86 2.86 0 0 0-2.057.844a3 3 0 0 0-.617.968a3.4 3.4 0 0 0-.218 1.24a3.5 3.5 0 0 0 .218 1.253a3 3 0 0 0 .617.955a2.86 2.86 0 0 0 2.057.843m-3.297 2.428h6.5V24h-6.5Z"/></symbol><symbol id="bm-android" viewBox="0 0 24 24"><path fill="#3ddc84" d="M18.44 5.559q-1.015 1.748-2.028 3.498q-.055-.023-.111-.043a12.1 12.1 0 0 0-8.68.033C7.537 8.897 5.868 6.026 5.6 5.56a1 1 0 0 0-.141-.19a1.104 1.104 0 0 0-1.768 1.298c1.947 3.37-.096-.216 1.948 3.36c.017.03-.495.263-1.393 1.017C2.9 12.176.452 14.772 0 18.99h24a11.7 11.7 0 0 0-.746-3.068a12.1 12.1 0 0 0-2.74-4.184a12 12 0 0 0-2.131-1.687c.66-1.122 1.312-2.256 1.965-3.385a1.11 1.11 0 0 0-.008-1.12a1.1 1.1 0 0 0-.852-.532c-.522-.054-.939.313-1.049.545m-.04 8.46c.395.593.324 1.331-.156 1.65c-.48.32-1.188.1-1.582-.493s-.324-1.33.156-1.65c.473-.316 1.182-.11 1.582.494m-11.193-.492c.48.32.55 1.058.156 1.65c-.394.593-1.103.815-1.584.495c-.48-.32-.55-1.058-.156-1.65c.4-.603 1.109-.811 1.584-.495"/></symbol></svg>
 
 <header class="nav" id="nav">
   <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28"><span>DeepWhale <span lang="zh-CN">深鲸</span></span></a>
@@ -547,6 +619,10 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
     <a href="#faq" data-zh="常见问题" data-en="FAQ">常见问题</a>
   </nav>
   <a class="gh" href="https://github.com/feely0208/deepwhale-desktop" target="_blank" rel="noopener" aria-label="GitHub"><span class="gh-t">GitHub</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M10 6H7.5A1.5 1.5 0 0 0 6 7.5v9A1.5 1.5 0 0 0 7.5 18h9a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></a>
+  <button type="button" class="theme-btn" id="theme" aria-label="切换到浅色模式" title="切换浅色 / 深色">
+    <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+  </button>
   <div class="lang" role="group" aria-label="语言 / Language">
     <button type="button" data-lang="zh" aria-pressed="true">中</button>
     <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -764,6 +840,14 @@ footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
   var LANG = 'zh';
   try { LANG = localStorage.getItem('dw_lang') || 'zh'; } catch (e) { /* 隐私模式下读不到，用默认 */ }
   function t(zh, en) { return LANG === 'zh' ? zh : en; }
+  var THEME = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  function themeLabel() { return THEME === 'light' ? t('切换到深色模式', 'Switch to dark mode') : t('切换到浅色模式', 'Switch to light mode'); }
+  function applyThemeMeta() {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME === 'light' ? '#F5F8FD' : '#05070C');
+    var tb = document.getElementById('theme');
+    if (tb) { tb.setAttribute('aria-label', themeLabel()); tb.setAttribute('title', t('切换浅色 / 深色', 'Toggle light / dark')); }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -1525,23 +1609,30 @@ function appRow(a) {
       return { body: layer(body, n, S), rim: layer(rim, n, S), white: layer(white, n, S), spout: layer(spout, n, S) };
     }
 
-    /* ---------- 颜色：冰白 / 浅蓝 / 白 / 冰蓝 / 暖白 / 深一点的蓝 ---------- */
-    var RGB = [[242, 247, 255], [176, 209, 255], [255, 255, 255], [206, 228, 255], [255, 206, 150], [128, 168, 250]];
+    /* ---------- 颜色：冰白 / 浅蓝 / 白 / 冰蓝 / 暖白 / 深一点的蓝 ----------
+       深色主题用发光的浅色；浅色主题换成深蓝/墨色，否则粒子在白底上会看不见 */
+    var RGB_DARK = [[242, 247, 255], [176, 209, 255], [255, 255, 255], [206, 228, 255], [255, 206, 150], [128, 168, 250]];
+    var RGB_LIGHT = [[20, 42, 90], [34, 82, 165], [6, 18, 48], [24, 74, 160], [150, 92, 28], [18, 46, 110]];
+    function currentRGB() { return document.documentElement.getAttribute('data-theme') === 'light' ? RGB_LIGHT : RGB_DARK; }
+    var RGB = currentRGB();
     var COL = new Uint8Array(N * 3), PK = new Uint8Array(N), n;
     /* 2D 回退用的光点贴图：每种颜色按 1–12 像素各画一张（中心实、边缘散），画的时候不再缩放 */
-    var SPR = gl ? null : RGB.map(function (c) {
-      var rgb = c.join(','), out = [null];
-      for (var q = 1; q <= 12; q++) {
-        var s = document.createElement('canvas'); s.width = s.height = q;
-        var g = s.getContext('2d'), h = q / 2, r = g.createRadialGradient(h, h, 0, h, h, h);
-        r.addColorStop(0, 'rgba(' + rgb + ',1)'); r.addColorStop(.5, 'rgba(' + rgb + ',.5)'); r.addColorStop(1, 'rgba(' + rgb + ',0)');
-        g.fillStyle = r; g.fillRect(0, 0, q, q); out.push(s);
-      }
-      return out;
-    });
+    function buildSPR() {
+      return RGB.map(function (c) {
+        var rgb = c.join(','), out = [null];
+        for (var q = 1; q <= 12; q++) {
+          var s = document.createElement('canvas'); s.width = s.height = q;
+          var g = s.getContext('2d'), h = q / 2, r = g.createRadialGradient(h, h, 0, h, h, h);
+          r.addColorStop(0, 'rgba(' + rgb + ',1)'); r.addColorStop(.5, 'rgba(' + rgb + ',.5)'); r.addColorStop(1, 'rgba(' + rgb + ',0)');
+          g.fillStyle = r; g.fillRect(0, 0, q, q); out.push(s);
+        }
+        return out;
+      });
+    }
+    var SPR = gl ? null : buildSPR();
 
     /* ---------- WebGL：每帧把位置 / 大小 / 透明度整块传过去，两次 drawArrays 画完 ---------- */
-    var BUF = new Float32Array(N * 4), bufP = null, ready = !gl, lost = false, uRes, uScale, uGain, uSoft;
+    var BUF = new Float32Array(N * 4), bufP = null, bufC = null, ready = !gl, lost = false, uRes, uScale, uGain, uSoft;
     function glSetup() {
       if (!prog && !(prog = buildGL(gl))) return false;
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(prog);
@@ -1550,7 +1641,7 @@ function appRow(a) {
       var aP = gl.getAttribLocation(prog, 'aP'), aC = gl.getAttribLocation(prog, 'aC');
       bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, N * 16, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 16, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, COL, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufC = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, COL, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 3, gl.UNSIGNED_BYTE, true, 0, 0);
       ready = true;
       return true;
@@ -1714,6 +1805,17 @@ function appRow(a) {
         if (window.console && console.error) console.error(e2);
       }
     }
+    /* 切换浅色/深色时换一套粒子颜色（WebGL 更新色缓冲，2D 重建贴图） */
+    window.__dwThemeColors = function () {
+      RGB = currentRGB();
+      for (var q = 0; q < N; q++) { var cc = RGB[KIND[q]]; COL[q * 3] = cc[0]; COL[q * 3 + 1] = cc[1]; COL[q * 3 + 2] = cc[2]; }
+      if (gl) {
+        if (prog && bufC) { gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.bufferSubData(gl.ARRAY_BUFFER, 0, COL); }
+      } else {
+        SPR = buildSPR();
+      }
+      if (built && !running && !paused) still();
+    };
     setup();
   })();
   } catch (e) {
@@ -1814,6 +1916,7 @@ function appRow(a) {
     reveal(document.getElementById('features-grid'), true); reveal(document.getElementById('plugins-grid'), true);
     reveal(document.getElementById('ecosystem-body'), true);
     paintMotion();
+    applyThemeMeta();
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) {
     b.addEventListener('click', function () {
@@ -1822,6 +1925,18 @@ function appRow(a) {
       applyLang();
     });
   });
+  /* ===== 浅色 / 深色主题 ===== */
+  var themeBtn = document.getElementById('theme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      THEME = THEME === 'light' ? 'dark' : 'light';
+      if (THEME === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      else document.documentElement.removeAttribute('data-theme');
+      try { localStorage.setItem('dw_theme', THEME); } catch (e) { /* 存不进去也不影响本次切换 */ }
+      applyThemeMeta();
+      if (window.__dwThemeColors) window.__dwThemeColors();
+    });
+  }
   applyLang();
 })();
 </script>
