@@ -1443,7 +1443,7 @@ function appRow(a) {
     var FS = 'precision mediump float;varying vec3 vC;varying float vA;uniform float uSoft;' +
       'void main(){float r=length(gl_PointCoord-0.5)*2.0;if(r>1.0)discard;' +
       'float c=exp(-r*r*4.2)*(1.0-smoothstep(0.7,1.0,r));float h=exp(-r*r*2.6)*(1.0-smoothstep(0.55,1.0,r));' +
-      'float f=mix(c,h,uSoft)*vA;gl_FragColor=vec4(vC*f,f);}';
+      'float f=min(1.0,mix(c,h,uSoft)*vA);gl_FragColor=vec4(vC*f,f);}';
     var GOPT = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' };
     function getGL(c) { try { return c.getContext('webgl', GOPT) || c.getContext('experimental-webgl', GOPT); } catch (e) { return null; } }
     function buildGL(g) {
@@ -1612,9 +1612,10 @@ function appRow(a) {
     /* ---------- 颜色：冰白 / 浅蓝 / 白 / 冰蓝 / 暖白 / 深一点的蓝 ----------
        深色主题用发光的浅色；浅色主题换成深蓝/墨色，否则粒子在白底上会看不见 */
     var RGB_DARK = [[242, 247, 255], [176, 209, 255], [255, 255, 255], [206, 228, 255], [255, 206, 150], [128, 168, 250]];
-    var RGB_LIGHT = [[20, 42, 90], [34, 82, 165], [6, 18, 48], [24, 74, 160], [150, 92, 28], [18, 46, 110]];
-    function currentRGB() { return document.documentElement.getAttribute('data-theme') === 'light' ? RGB_LIGHT : RGB_DARK; }
-    var RGB = currentRGB();
+    var RGB_LIGHT = [[12, 32, 72], [28, 78, 164], [4, 14, 38], [18, 62, 144], [96, 128, 190], [14, 40, 96]];
+    function isLightTheme() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+    function currentRGB() { return isLightTheme() ? RGB_LIGHT : RGB_DARK; }
+    var RGB = currentRGB(), lightTheme = isLightTheme();
     var COL = new Uint8Array(N * 3), PK = new Uint8Array(N), n;
     /* 2D 回退用的光点贴图：每种颜色按 1–12 像素各画一张（中心实、边缘散），画的时候不再缩放 */
     function buildSPR() {
@@ -1723,6 +1724,7 @@ function appRow(a) {
         OX[i] = (OX[i] + VX[i] * k16) * back; OY[i] = (OY[i] + VY[i] * k16) * back;
         /* 细微的闪烁；远一点的光点更小更暗；小于一像素半的按面积折算成亮度 */
         var tw = .92 + .08 * Math.sin(t * OM[i] + PH[i]), sd = SIZE[i] * pp * DPR, al = ALP[i] * tw * pp * pp * gain * dim;
+        if (lightTheme) al = Math.min(1, al * 2.15);
         if (sd < 1.6) { var q = sd / 1.6; al *= q * q; sd = 1.6; }
         BUF[o] = px + OX[i]; BUF[o + 1] = py + OY[i]; BUF[o + 2] = sd; BUF[o + 3] = al;
       }
@@ -1807,6 +1809,7 @@ function appRow(a) {
     }
     /* 切换浅色/深色时换一套粒子颜色（WebGL 更新色缓冲，2D 重建贴图） */
     window.__dwThemeColors = function () {
+      lightTheme = isLightTheme();
       RGB = currentRGB();
       for (var q = 0; q < N; q++) { var cc = RGB[KIND[q]]; COL[q * 3] = cc[0]; COL[q * 3 + 1] = cc[1]; COL[q * 3 + 2] = cc[2]; }
       if (gl) {
