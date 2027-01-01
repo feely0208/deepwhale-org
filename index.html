@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepWhale 深鲸 — 让 DeepSeek 触手可及</title>
+<meta name="description" content="深鲸（DeepWhale）：把 DeepSeek Harness 装进原生窗口的跨平台桌面壳与移动客户端。免费开源（MIT）。">
+<meta name="theme-color" content="#05070C">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<style>
+/* ============================================================
+ * 可调参数都在这里：换强调色、字号、间距只改这一段
+ * ============================================================ */
+:root{
+  /* 颜色按用途命名。--glow 取自鲸鱼图标的喷水蓝，管所有光效与强调 */
+  --bg:#05070C;            /* 海沟：页面底色 */
+  --bg-2:#080B12;          /* 交替分区的底色 */
+  --surface:#0B1019;       /* 面板 */
+  --surface-2:#101725;     /* 面板悬停 */
+  --line:rgba(255,255,255,.09);
+  --line-2:rgba(255,255,255,.17);
+  --fg:#F3F6FB;            /* 主文字 */
+  --ink-2:#C9D2E0;         /* 正文 */
+  --muted:#909CB2;         /* 说明文字 */
+  --glow:#9CC2FF;          /* 喷水蓝 */
+  --accent:#FFB454;        /* 全页唯一的暖色，只给主按钮 */
+  --on-accent:#1C1206;
+  --on-glow:#06101F;
+  --band-bg:#E8F0FF;       /* 亮色带：浮上海面 */
+  --band-fg:#070B14;
+  --band-2:#2B3A55;
+
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+
+  --t-micro:12px;
+  --t-small:14px;
+  --t-body:16px;
+  --t-lead:19px;
+  --t-h4:17px;
+  --t-h3:22px;
+  --t-h2:clamp(1.875rem,3.4vw,2.75rem);
+  --t-h1:clamp(2.75rem,6.4vw,5.25rem);
+
+  --lh-tight:1.08;
+  --lh-body:1.7;
+
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;--s-8:64px;--s-9:96px;--s-10:128px;
+  --r-s:8px;
+  --r:14px;
+  --r-l:20px;
+  --wrap:1200px;
+  --dur:160ms;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+
+/* ===== 基础 ===== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:104px}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 var(--t-body)/var(--lh-body) var(--font-body);-webkit-font-smoothing:antialiased}
+/* 一层很淡的颗粒，暗色渐变不出色带 */
+body::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.04;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+img{max-width:100%;height:auto}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+::selection{background:var(--glow);color:var(--on-glow)}
+:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--s-5)}
+.mono{font:500 var(--t-micro)/1.5 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+code{font:500 .9em var(--font-mono)}
+.card code,.note code{padding:1px 5px;border-radius:5px;background:rgba(156,194,255,.14);color:var(--fg);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.skip{position:fixed;left:var(--s-4);top:-100px;z-index:100;padding:var(--s-2) var(--s-3);border-radius:var(--r-s);background:var(--glow);color:var(--on-glow);font-weight:600;text-decoration:none}
+.skip:focus{top:var(--s-4)}
+
+/* ===== 按钮、标签 ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 20px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.04);color:var(--fg);font:600 15px/1.45 var(--font-body);text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform var(--dur) var(--ease),background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn-pri{border-color:var(--accent);background:var(--accent);color:var(--on-accent);box-shadow:0 10px 30px -12px rgba(255,180,84,.7),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-pri:hover{border-color:#FFC678;background:#FFC678;color:var(--on-accent)}
+.btn-sm{min-height:40px;padding:6px 12px;font-size:var(--t-small)}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;font:500 var(--t-micro)/1.2 var(--font-mono);letter-spacing:.06em;color:var(--ink-2);white-space:nowrap}
+.chip-ver{border-color:rgba(156,194,255,.4);background:rgba(156,194,255,.08);color:var(--glow)}
+.chip-st{border-color:rgba(156,194,255,.4);color:var(--glow)}
+.more{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--fg);font-size:var(--t-small);font-weight:500;text-underline-offset:4px}
+.more:hover{color:var(--glow)}
+
+/* ===== 顶栏：离开首屏后收成一枚悬浮胶囊 ===== */
+.nav{position:fixed;top:14px;left:50%;z-index:50;display:flex;width:max-content;align-items:center;gap:var(--s-4);max-width:calc(100% - var(--s-6));padding:8px 8px 8px 14px;border:1px solid transparent;border-radius:999px;transform:translateX(-50%);transition:background-color .3s var(--ease),border-color .3s var(--ease)}
+.nav.on{border-color:var(--line);background:rgba(8,12,20,.78);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:700 var(--t-body)/1 var(--font-display);letter-spacing:-.01em;white-space:nowrap}
+.brand img{display:block;width:28px;height:28px;border-radius:8px}
+.nav nav{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none}
+.nav nav::-webkit-scrollbar{display:none}
+.nav nav a{padding:var(--s-2) 0;color:var(--muted);font-size:var(--t-small);font-weight:500;text-decoration:none;white-space:nowrap;transition:color var(--dur) var(--ease)}
+.nav nav a:hover,.nav nav a[aria-current="true"]{color:var(--fg)}
+.gh{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 8px;color:var(--muted);font-size:var(--t-small);font-weight:500;text-decoration:none;white-space:nowrap}
+.gh:hover{color:var(--fg)}
+.lang{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;overflow:hidden}
+.lang button{appearance:none;border:0;background:transparent;color:var(--muted);min-width:40px;min-height:34px;padding:0 10px;font:600 var(--t-small)/1 var(--font-body);cursor:pointer;transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.lang button + button{border-left:1px solid var(--line-2)}
+.lang button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+
+/* ===== 首屏 ===== */
+.hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:min(100vh,860px);min-height:min(100dvh,860px);padding:136px 0 var(--s-8);overflow:hidden}
+/* 舞台背后的冷光，左下角一点与主按钮同色的暖光 */
+.hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.hero::before{width:1180px;height:1180px;right:-420px;top:-420px;background:radial-gradient(closest-side,rgba(94,143,232,.07),rgba(94,143,232,.02) 55%,transparent)}
+.hero::after{width:760px;height:760px;left:-280px;bottom:-400px;background:radial-gradient(closest-side,rgba(255,180,84,.1),transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:var(--s-6);align-items:center;width:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border:1px solid rgba(156,194,255,.3);border-radius:999px;background:rgba(156,194,255,.08);color:var(--glow);font:500 var(--t-micro)/1.5 var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow)}
+.hero h1{margin-top:var(--s-5);font:700 var(--t-h1)/var(--lh-tight) var(--font-display);letter-spacing:-.03em;text-wrap:balance}
+.hero h1 .hl{color:var(--glow)}
+.lede{margin-top:var(--s-5);max-width:24em;font-size:var(--t-lead);line-height:1.65;color:var(--ink-2)}
+.plats{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);margin-top:var(--s-5);color:var(--muted);font-size:var(--t-small)}
+.plats li{display:inline-flex;align-items:center;gap:var(--s-2)}
+.plats svg{color:var(--glow)}
+.pick{margin-top:var(--s-6)}
+.pick-line{font:500 var(--t-micro)/1.6 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3);margin-top:var(--s-3)}
+.cta .btn-pri{min-height:50px;padding:0 24px;font-size:var(--t-body)}
+.stage-wrap{justify-self:end;width:100%;max-width:580px}
+.stage{position:relative;aspect-ratio:1;width:100%;transform:translate3d(0,calc(var(--sy,0px) * .1),0)}
+/* 舞台背后不垫任何渐变：粒子画在干净的底色上，圆环里面不能有一层雾 */
+/* 四角的取景框线 */
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:
+  linear-gradient(var(--glow),var(--glow)) left top/22px 1px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) left top/1px 22px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) right top/22px 1px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) right top/1px 22px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) left bottom/22px 1px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) left bottom/1px 22px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) right bottom/22px 1px no-repeat,
+  linear-gradient(var(--glow),var(--glow)) right bottom/1px 22px no-repeat}
+#glow{position:relative;display:block;width:100%;height:100%}
+.stage-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-2)}
+.motion{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.04);color:var(--ink-2);font:500 var(--t-small)/1 var(--font-body);cursor:pointer;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.motion:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34)}
+
+/* 回到顶部：滚过首屏后出现在右下角 */
+.totop{position:fixed;right:24px;bottom:24px;z-index:40;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line-2);border-radius:50%;background:rgba(12,18,30,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--fg);cursor:pointer;box-shadow:0 14px 34px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .3s var(--ease),transform .3s var(--ease),background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.totop.on{opacity:1;pointer-events:auto;transform:none}
+.totop:hover{border-color:rgba(156,194,255,.6);color:var(--glow);background:rgba(20,29,46,.92)}
+
+/* ===== 分区通用 ===== */
+.sec{position:relative;isolation:isolate;overflow:hidden;padding:var(--s-10) 0;border-top:1px solid var(--line)}
+.sec::before{content:"";position:absolute;z-index:-1;top:-220px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgba(94,143,232,.1),transparent 72%);pointer-events:none}
+.sec.alt{background:var(--bg-2)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:var(--s-5) var(--s-7);align-items:end;margin-bottom:var(--s-7)}
+.sec-head h2{font:700 var(--t-h2)/1.15 var(--font-display);letter-spacing:-.025em;text-wrap:balance}
+.kicker{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-4);color:var(--glow);font:500 var(--t-micro)/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase}
+.kicker::before{content:"";width:28px;height:1px;background:var(--glow);opacity:.7}
+.sec-head .lede{margin-top:0;max-width:34em;color:var(--muted);font-size:var(--t-lead);line-height:1.6}
+
+/* ===== 卡片：鼠标跟随的冷光 ===== */
+.card,.tile,.feat,.prod,.app,.skill,.prodcard{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.045)}
+.card::before,.tile::before,.feat::before,.prod::before,.app::before,.skill::before,.prodcard::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(460px circle at var(--mx,50%) var(--my,0%),rgba(156,194,255,.16),transparent 60%);opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.card:hover::before,.tile:hover::before,.feat:hover::before,.prod:hover::before,.app:hover::before,.skill:hover::before,.prodcard:hover::before{opacity:1}
+.card{padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
+
+/* ===== 下载：产品组与平台卡片 ===== */
+.grp + .grp,.grp + .duo,.duo + .grp{margin-top:var(--s-7)}
+.grp-h{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-4);padding-bottom:var(--s-4);border-bottom:1px solid var(--line)}
+.grp-ico{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid rgba(156,194,255,.28);border-radius:14px;background:linear-gradient(160deg,rgba(156,194,255,.22),rgba(156,194,255,.03));color:var(--glow)}
+.grp-ico img{display:block;width:100%;height:100%;border-radius:inherit}
+.grp-ico.has-img{border-color:transparent;background:none}
+.grp-t{flex:1 1 260px;min-width:0}
+.grp-t h3{font:700 var(--t-h3)/1.3 var(--font-display);letter-spacing:-.01em}
+.grp-t p{margin-top:2px;color:var(--muted);font-size:var(--t-small)}
+.grp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.tiles{display:grid;gap:var(--s-3);margin-top:var(--s-5)}
+.tile{z-index:0;display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+.tile:hover{transform:translateY(-2px);border-color:var(--line-2);background:var(--surface-2)}
+.tile.you{border-color:rgba(156,194,255,.6);background:linear-gradient(180deg,rgba(156,194,255,.1),var(--surface) 70%)}
+.tile.you .tile-top p{color:var(--ink-2)}
+.tag-you{position:absolute;top:0;right:var(--s-4);transform:translateY(-50%);padding:4px 10px;border-radius:999px;background:var(--glow);color:var(--on-glow);font:600 var(--t-micro)/1.3 var(--font-body);letter-spacing:.04em}
+.tile-top{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.os-ico{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.06)}
+.os-ico .bm{display:block}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.tile-top h4{font:600 15px/1.5 var(--font-body)}
+.tile-top p{margin-top:2px;color:var(--muted);font-size:13px;line-height:1.5}
+.tile-act{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2);margin-top:auto}
+.tile-act .btn{flex:1 1 auto;min-width:0;white-space:normal;text-align:center}
+.note{position:relative;z-index:2;font-size:var(--t-small)}
+.tile.note-open,.tile:has(details[open]){z-index:5}
+.note summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-left:-6px;padding:0 6px;border-radius:var(--r-s);color:var(--muted);cursor:pointer;list-style:none;transition:color var(--dur) var(--ease)}
+.note summary::-webkit-details-marker{display:none}
+.note summary::before{content:"+";font:400 var(--t-body)/1 var(--font-mono);color:var(--glow)}
+.note[open] summary::before{content:"−"}
+.note summary:hover{color:var(--fg)}
+.note > div{position:absolute;left:0;top:calc(100% + 6px);z-index:4;width:min(440px,100%);padding:var(--s-4);border-radius:var(--r);background:#0F1624;border:1px solid rgba(156,194,255,.32);box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+.note p{color:var(--ink-2);line-height:1.75}
+.steps{grid-column:1 / -1;padding:var(--s-4) var(--s-5);border:1px dashed rgba(156,194,255,.34);border-radius:var(--r);background:linear-gradient(180deg,rgba(156,194,255,.08),transparent)}
+.steps h4{color:var(--glow);font:600 15px/1.5 var(--font-body)}
+.steps ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4);margin-top:var(--s-3);counter-reset:step}
+.steps li{position:relative;padding-top:26px;counter-increment:step;color:var(--ink-2);font-size:13px;line-height:1.65}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;top:0;left:0;color:var(--glow);font:600 var(--t-micro)/1 var(--font-mono);letter-spacing:.08em}
+/* 单平台产品：并排的大卡 */
+.duo{display:grid;gap:var(--s-3)}
+.duo .prodcard{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+.duo .prod-body{margin-top:var(--s-3)}
+/* 三张卡等高时，多出来的高度留给按钮上方，按钮始终贴底 */
+.duo .prod-acts{align-self:end}
+.prodcard{z-index:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4) var(--s-5);align-items:flex-start;padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.prodcard:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.prodcard > .grp-ico{width:56px;height:56px;border-radius:16px}
+.prod-body{min-width:0}
+.prod-body .head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-3)}
+.prod-body h3{font:700 19px/1.35 var(--font-display);letter-spacing:-.01em}
+.prod-body .sub{margin-top:4px;color:var(--muted);font-size:var(--t-small)}
+.prod-body .desc{margin-top:var(--s-3);color:var(--ink-2);font-size:var(--t-small);line-height:1.75}
+.prod-body .arch{margin-top:var(--s-3)}
+.prod-acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3)}
+/* 宽卡（深鲸互联）：上面一行介绍，下面两个等大的下载框并排 */
+.prodcard.wide{grid-template-columns:auto minmax(0,1fr)}
+.prodcard.wide > .grp-ico{grid-column:1;grid-row:1}
+.prodcard.wide > .prod-body{grid-column:2;grid-row:1}
+.prodcard.wide > .prod-body .desc{max-width:760px}
+/* grid-auto-rows:1fr 让每一行都和最高的一行等高——窄屏上下堆叠时两个框也保持一样大 */
+.pair{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--s-3);margin-top:var(--s-2)}
+.pair-box{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-3) var(--s-4);padding:var(--s-4) var(--s-5);border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.03);transition:border-color var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+.pair-box:hover{border-color:var(--line-2);background:rgba(255,255,255,.055)}
+.pair-box.you{border-color:rgba(156,194,255,.6);background:linear-gradient(180deg,rgba(156,194,255,.1),rgba(255,255,255,.03) 70%)}
+.pair-t{min-width:0}
+.pair-t b{display:block;font:600 16px/1.5 var(--font-body)}
+.pair-t span{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.5}
+.pair-t em{display:block;margin-top:4px;font-style:normal;color:var(--muted);font-size:13px;line-height:1.5}
+/* 下载区收尾：选型帮助、Windows 提示 */
+.dl-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--s-4);margin-top:var(--s-8)}
+.help{max-width:760px}
+.help h3,.card h3{font:700 var(--t-h4)/1.5 var(--font-body)}
+.help dl{margin-top:var(--s-3)}
+.help dt{margin-top:var(--s-3);font-weight:600}
+.help dd{margin-top:2px;color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.card.warn{border-color:rgba(255,180,84,.4);background:linear-gradient(160deg,rgba(255,180,84,.1),var(--surface) 55%)}
+.card.warn h3{display:flex;align-items:center;gap:var(--s-2);color:var(--accent)}
+.card.warn > p{margin-top:var(--s-3);color:var(--ink-2);font-size:var(--t-small);line-height:1.75}
+.card.warn h3 svg{flex:none;color:var(--accent)}
+.card.warn ol{margin-top:var(--s-3);counter-reset:fix}
+.card.warn li{position:relative;padding-left:28px;counter-increment:fix;color:var(--ink-2);font-size:var(--t-small);line-height:1.75}
+.card.warn li + li{margin-top:var(--s-2)}
+.card.warn li::before{content:counter(fix);position:absolute;left:0;top:1px;display:grid;place-items:center;width:20px;height:20px;border:1px solid rgba(255,180,84,.5);border-radius:50%;color:var(--accent);font:600 var(--t-micro)/1 var(--font-mono)}
+.dl-more{display:flex;flex-wrap:wrap;gap:var(--s-3) var(--s-6);margin-top:var(--s-6)}
+
+/* ===== 产品家族 ===== */
+.prods{display:grid;gap:var(--s-4)}
+.prod{z-index:0;display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-6) var(--s-5) var(--s-5);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.prod:hover{transform:translateY(-2px);border-color:rgba(156,194,255,.4)}
+.prod-ico{display:grid;place-items:center;width:72px;height:72px;border:1px solid rgba(156,194,255,.28);border-radius:20px;background:radial-gradient(circle at 30% 20%,rgba(156,194,255,.3),rgba(156,194,255,.04))}
+.prod-ico img{display:block;width:100%;height:100%;border-radius:inherit}
+.prod-ico.has-img{border-color:transparent;background:none}
+.prod-ico svg{width:36px;height:36px;color:var(--glow)}
+/* 套装 = 两个真实应用图标对角叠放 */
+.duo-ico{position:relative;border-color:transparent;background:none}
+.duo-ico img{position:absolute;width:68%;height:68%;border-radius:26%;box-shadow:0 0 0 3px var(--surface)}
+.duo-ico img:first-child{left:0;top:0}
+.duo-ico img:last-child{right:0;bottom:0}
+.prod .tag{color:var(--glow);font:500 var(--t-micro)/1.5 var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+.prod h3{font:700 26px/1.25 var(--font-display);letter-spacing:-.02em}
+.prod > p{color:var(--ink-2);font-size:15px;line-height:1.75}
+.prod .plats{margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--line)}
+.prod .cta{margin-top:0}
+.prod-more{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:var(--s-4);min-height:100%;padding:var(--s-5);border:1px dashed var(--line-2);border-radius:var(--r-l);color:var(--muted);font-size:var(--t-small);line-height:1.7}
+
+/* ===== 特性：不等分的卡片网格，每张带一幅线稿 ===== */
+.bento{display:grid;gap:var(--s-4)}
+.feat{z-index:0;padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.feat:hover{transform:translateY(-2px);border-color:rgba(156,194,255,.4)}
+.feat-ico{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(156,194,255,.28);border-radius:11px;background:rgba(156,194,255,.1);color:var(--glow)}
+.feat h3{margin-top:var(--s-4);font:700 var(--t-h4)/1.5 var(--font-display);letter-spacing:-.01em}
+.feat p{margin-top:var(--s-2);color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.feat.w2,.feat.w3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s-5);align-items:center}
+.feat.w2 h3,.feat.w3 h3{margin-top:var(--s-4)}
+.feat.w2 p,.feat.w3 p{max-width:34em}
+.ill{display:block;width:100%;height:auto;margin-top:var(--s-5);overflow:visible}
+.feat.w2 .ill,.feat.w3 .ill{margin-top:0}
+.ill-box{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.24);stroke-width:1.5}
+.ill-line{fill:none;stroke:var(--glow);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ill-fill{fill:rgba(156,194,255,.18)}
+.ill-dot{fill:var(--glow)}
+.ill-dim{fill:rgba(255,255,255,.26)}
+.ill-dash{fill:none;stroke:var(--glow);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:2 8}
+.ill-bar{stroke:rgba(156,194,255,.5);stroke-width:8;stroke-linecap:round}
+.ill-soft{stroke:rgba(255,255,255,.3)}
+.ill-thin{stroke-width:.55}
+.ill-acc{stroke-width:4;stroke-linecap:round}
+.feat:not(.w2):not(.w3) .ill{max-width:200px;margin-top:var(--s-4);margin-left:auto}
+
+/* ===== 插件 ===== */
+.cards{display:grid;gap:var(--s-4)}
+.plug{z-index:0;padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.plug::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(360px circle at var(--mx,50%) var(--my,0%),rgba(156,194,255,.16),transparent 60%);opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.plug:hover{transform:translateY(-2px);border-color:rgba(156,194,255,.4)}
+.plug:hover::before{opacity:1}
+.plug h3{margin-top:var(--s-4);font:700 var(--t-h4)/1.5 var(--font-display);letter-spacing:-.01em}
+.plug p{margin-top:var(--s-2);color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.acts-row{display:flex;flex-wrap:wrap;gap:var(--s-3);margin-top:var(--s-6)}
+
+/* ===== 免费声明：整页唯一的亮色带 ===== */
+.free{position:relative;overflow:hidden;padding:var(--s-10) 0;background:var(--band-bg);color:var(--band-fg)}
+.free::before,.free::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.free::before{width:900px;height:900px;right:-200px;top:-520px;background:radial-gradient(closest-side,rgba(255,255,255,.95),transparent)}
+.free::after{width:820px;height:820px;left:-280px;bottom:-540px;background:radial-gradient(closest-side,rgba(156,194,255,.8),transparent)}
+.free .wrap{position:relative}
+.free h2{max-width:18em;font:700 var(--t-h1)/var(--lh-tight) var(--font-display);letter-spacing:-.03em;text-wrap:balance}
+.free .nos{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-6)}
+.free .nos li{padding:8px 16px;border:1.5px solid var(--band-fg);border-radius:999px;font:700 var(--t-body)/1.45 var(--font-body)}
+.free .warn{display:flex;align-items:flex-start;gap:var(--s-3);max-width:46em;margin-top:var(--s-6);padding:var(--s-4) var(--s-5);border:1px solid rgba(7,11,20,.16);border-radius:var(--r);background:rgba(7,11,20,.06);color:var(--band-2);font-size:var(--t-lead);line-height:1.6}
+.free .warn svg{flex:none;margin-top:5px}
+
+/* ===== 生态 ===== */
+.eco + .eco{margin-top:var(--s-9)}
+.eco-h{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--s-2) var(--s-4);padding-bottom:var(--s-3);border-bottom:1px solid var(--line)}
+.eco-h h3{font:700 var(--t-h3)/1.3 var(--font-display);letter-spacing:-.01em}
+.eco-sub{margin-top:var(--s-3);max-width:56em;color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.eco-note{margin-top:var(--s-3);color:var(--ink-2);font-size:var(--t-small)}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s-4);margin-top:var(--s-5)}
+.app{z-index:0;display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.app:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.app h4{font:700 var(--t-h4)/1.5 var(--font-body)}
+.app p{color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.meta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s-2)}
+.app-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);margin-top:auto}
+.rows{margin-top:var(--s-3);border-top:1px solid var(--line)}
+.app-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-2) var(--s-5);padding:var(--s-4) 0;border-bottom:1px solid var(--line)}
+.app-row h4{font:600 var(--t-body)/1.5 var(--font-body)}
+.app-row p{grid-column:1;margin-top:4px;max-width:76ch;color:var(--muted);font-size:var(--t-small);line-height:1.7}
+.app-row .meta{grid-column:2;grid-row:1;justify-content:flex-end}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:var(--s-3);margin-top:var(--s-5)}
+.skill{z-index:0;display:flex;flex-direction:column;gap:6px;padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:transform var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.skill:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.skill h4{font:600 15px/1.5 var(--font-body)}
+.skill p{color:var(--muted);font-size:13px;line-height:1.6}
+
+/* ===== 常见问题 ===== */
+.faq-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:var(--s-5) var(--s-7);align-items:start}
+.faq-list{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s-5);padding:var(--s-5) 0;color:var(--fg);font:600 var(--t-h4)/1.5 var(--font-body);cursor:pointer;list-style:none;transition:color var(--dur) var(--ease)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid var(--line-2);border-radius:50%;color:var(--glow);font:400 20px/1 var(--font-mono);transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.faq details[open] summary::after{content:"−";border-color:var(--glow);background:var(--glow);color:var(--on-glow)}
+.faq details p{padding-bottom:var(--s-5);max-width:64ch;color:var(--ink-2)}
+
+/* ===== 联系与页脚 ===== */
+.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,240px));gap:var(--s-4)}
+.qr{display:grid;justify-items:center;gap:var(--s-3);padding:var(--s-5);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
+.qr img{display:block;width:168px;height:168px;border-radius:12px}
+.qr figcaption{color:var(--ink-2);font-size:15px;font-weight:500}
+footer{padding:var(--s-8) 0 var(--s-7);border-top:1px solid var(--line)}
+.foot{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:var(--s-5)}
+.foot-links{display:flex;flex-wrap:wrap;gap:var(--s-5);color:var(--muted);font-size:var(--t-small)}
+.foot-links a{text-decoration:none;transition:color var(--dur) var(--ease)}
+.foot-links a:hover{color:var(--fg)}
+.disc{margin-top:var(--s-5);max-width:62ch;color:var(--muted);font-size:var(--t-small)}
+.noscript{padding:var(--s-4) var(--s-5);border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--t-small)}
+
+/* ===== 进场：只动位置和透明度 ===== */
+.js .reveal{transform:translateY(22px)}
+.js .reveal.in{transform:none;transition:transform .7s var(--ease) var(--d,0ms)}
+
+/* ===== 宽度分档 ===== */
+@media (min-width:601px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:721px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feat.w2,.feat.w3{grid-column:span 2}
+  .prods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prod-more{grid-column:1 / -1}
+}
+@media (min-width:761px){
+  .c4,.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.app-top{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.app-top h4{min-width:0}
+.app-ico{flex:none;width:48px;height:48px;border-radius:12px;object-fit:cover}
+.app-ico.sm{width:40px;height:40px;border-radius:10px}
+.app-ico.glyph{display:grid;place-items:center;border:1px solid rgba(156,194,255,.28);background:linear-gradient(160deg,rgba(156,194,255,.22),rgba(156,194,255,.03));color:var(--glow)}
+.app-lead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 var(--s-4);align-items:start;min-width:0}
+.app-lead .app-ico{grid-row:1 / span 2}
+.app-lead h4{grid-column:2}
+.app-lead p{grid-column:2}
+.plug-top{display:flex;align-items:center;gap:var(--s-3)}
+.plug-top h3,.plug-top h4{min-width:0;margin-top:0}
+.plug-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);margin-top:var(--s-3);color:var(--muted);font-size:var(--t-micro)}
+.skill-groups{margin-top:var(--s-5);border-top:1px solid var(--line)}
+.skill-group{display:grid;grid-template-columns:132px minmax(0,1fr);gap:var(--s-2) var(--s-5);padding:var(--s-4) 0;border-bottom:1px solid var(--line);align-items:start}
+.skill-group h4{font:600 var(--t-body)/1.8 var(--font-body)}
+.skill-group h4 .mono{color:var(--muted);font-weight:500}
+.skill-chips{display:flex;flex-wrap:wrap;gap:var(--s-2);grid-column:2}
+.skill-chip{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink-2);font-size:var(--t-small);line-height:1.45;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.skill-chip:hover{border-color:rgba(156,194,255,.6);transform:translateY(-1px)}
+.skill-chip:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.mk{display:inline-flex;align-items:center;min-height:22px;margin-left:-6px;padding:0 8px;border-radius:999px;background:rgba(255,180,84,.14);color:var(--accent);font:500 12px/1.2 var(--font-mono);letter-spacing:.06em}
+.feat-extra{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-2) var(--s-4);margin:0;padding:var(--s-4) var(--s-5);border:1px dashed var(--line-2);border-radius:var(--r);color:var(--muted);font-size:var(--t-small);line-height:1.7;list-style:none}
+.feat-extra b{color:var(--ink-2)}
+.feat-extra span{display:inline-flex;align-items:baseline;gap:var(--s-4)}
+.feat-extra span::before{content:"";flex:none;width:4px;height:4px;border-radius:50%;background:var(--glow);transform:translateY(-3px)}
+@media (min-width:861px){
+  .prods{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .prod-more{grid-column:auto}
+  .sec-head{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  .faq-grid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+}
+@media (min-width:901px){
+  .c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .c4 .steps{grid-column:span 2}
+  .c4 .steps ol{grid-template-columns:minmax(0,1fr);gap:var(--s-2)}
+  .c4 .steps li{padding-top:0;padding-left:34px}
+  .c4 .steps li::before{top:2px}
+  .c5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:961px){
+  .bento{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .feat.w2,.feat.w3{grid-column:span 2}
+  .feat.w3{grid-column:span 3}
+}
+@media (min-width:1121px){
+  .c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .prods{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .prods .prod{padding:var(--s-5)}
+  .prods .prod h3{font-size:22px}
+  .prods .prod > p{font-size:14px;line-height:1.7}
+  .prods .prod-ico{width:56px;height:56px;border-radius:16px}
+  .duo{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .duo .prodcard{padding:var(--s-4)}
+}
+
+/* ===== 窄屏 ===== */
+/* 平板宽度下的孤儿卡片：最后一行只剩一张、或差一格才填满时，让它占满剩余宽度并改成横排（标志｜名称｜按钮），
+   不在旁边留一块空白。桌面 5 张：601–900 两列时最后一张占满整行，901–1120 三列时第 4 张占两格；
+   套装 4 张：761–900 三列时最后一张占满整行 */
+@media (min-width:601px) and (max-width:900px){
+  .c5 > .tile:last-child:nth-child(odd){grid-column:1 / -1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s-4);row-gap:var(--s-3)}
+  .c5 > .tile:last-child:nth-child(odd) > .tile-top{display:contents}
+  .c5 > .tile:last-child:nth-child(odd) > .tile-top > div{min-width:0}
+  .c5 > .tile:last-child:nth-child(odd) > .tile-act{grid-column:3;grid-row:1;margin-top:0}
+  .c5 > .tile:last-child:nth-child(odd) > .note{grid-column:1 / -1}
+}
+@media (min-width:761px) and (max-width:900px){
+  .c4 > .tile:nth-child(4):last-child{grid-column:1 / -1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s-4);row-gap:var(--s-3)}
+  .c4 > .tile:nth-child(4):last-child > .tile-top{display:contents}
+  .c4 > .tile:nth-child(4):last-child > .tile-top > div{min-width:0}
+  .c4 > .tile:nth-child(4):last-child > .tile-act{grid-column:3;grid-row:1;margin-top:0}
+  .c4 > .tile:nth-child(4):last-child > .note{grid-column:1 / -1}
+}
+@media (min-width:901px) and (max-width:1120px){
+  .c5 > .tile:nth-child(4){grid-column:span 2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s-4);row-gap:var(--s-3)}
+  .c5 > .tile:nth-child(4) > .tile-top{display:contents}
+  .c5 > .tile:nth-child(4) > .tile-top > div{min-width:0}
+  .c5 > .tile:nth-child(4) > .tile-act{grid-column:3;grid-row:1;margin-top:0}
+  .c5 > .tile:nth-child(4) > .note{grid-column:1 / -1}
+}
+/* 插件 9 张、两列（601–900）：最后一张占满整行，不留空格；701 起改成横排（图标与名称｜简介｜数量与许可） */
+@media (min-width:601px) and (max-width:900px){
+  .cards > .plug:last-child:nth-child(odd){grid-column:1 / -1}
+}
+@media (min-width:701px) and (max-width:900px){
+  .cards > .plug:last-child:nth-child(odd){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s-5)}
+  .cards > .plug:last-child:nth-child(odd) > p{margin-top:0}
+  .cards > .plug:last-child:nth-child(odd) > .plug-meta{margin-top:0;justify-content:flex-end}
+}
+@media (max-width:960px){
+  .hero{min-height:0;padding:124px 0 var(--s-8)}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:var(--s-6)}
+  .stage-wrap{order:-1;justify-self:center;max-width:360px}
+  .hero-copy{text-align:center}
+  .hero .lede{margin-left:auto;margin-right:auto}
+  .hero .plats,.hero .cta{justify-content:center}
+  .hero::before{right:-380px}
+  .sec{padding:var(--s-9) 0}
+}
+@media (max-width:860px){
+  .sec-head{grid-template-columns:minmax(0,1fr)}
+  .faq-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .duo{grid-auto-rows:1fr}               /* 堆叠的商店应用卡保持等高 */
+  .nav{left:var(--s-4);right:var(--s-4);top:10px;max-width:none;width:auto;flex-wrap:wrap;gap:var(--s-2) var(--s-4);padding:8px 8px 8px 12px;transform:none}
+  .nav.on{background:rgba(8,12,20,.9)}
+  .nav nav{order:3;flex-basis:100%;gap:var(--s-5);padding-top:var(--s-2);border-top:1px solid var(--line)}
+  .gh-t{display:none}
+  .lang{margin-left:auto}
+  .hero{padding-top:150px}
+  .totop{right:16px;bottom:16px;width:46px;height:46px}
+}
+@media (max-width:720px){
+  .feat.w2,.feat.w3{display:block}
+  .feat.w2 .ill,.feat.w3 .ill{margin-top:var(--s-5)}
+  .app-row{grid-template-columns:minmax(0,1fr)}
+  .app-row .meta{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:var(--s-2)}
+  .skill-group{grid-template-columns:minmax(0,1fr)}
+  .skill-chips{grid-column:1}
+  .pair{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1160px){
+  /* 中等宽度：两个框仍并排，按钮挪到下一行占满，给文字留足一行 */
+  .pair-box{grid-template-columns:auto minmax(0,1fr)}
+  .pair-box .btn{grid-column:1 / -1}
+}
+@media (max-width:600px){
+  :root{--t-h2:28px;--t-lead:17px}
+  .sec{padding:var(--s-8) 0}
+  .tiles{grid-template-columns:minmax(0,1fr)}
+  .steps ol{grid-template-columns:minmax(0,1fr)}
+  .dl-foot{grid-template-columns:minmax(0,1fr)}
+  .faq summary{font-size:var(--t-body)}
+  .free{padding:var(--s-8) 0}
+  .prodcard{grid-template-columns:minmax(0,1fr)}
+  .prodcard > .grp-ico{width:52px;height:52px}
+}
+
+/* ===== 减少动效：所有状态直接到位 ===== */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
+  .js .reveal{transform:none;transition:none}
+  .stage{transform:none}
+  .totop{transform:none}
+  .tile:hover,.card:hover,.feat:hover,.prod:hover,.app:hover,.skill:hover,.plug:hover,.prodcard:hover,.btn:hover,.btn:active{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#download" data-zh="跳到下载" data-en="Skip to downloads">跳到下载</a>
+
+<!-- 系统标志 sprite：由 .build/brands.py 生成，不要手改。路径来自 Simple Icons（CC0），商标归各公司所有，只用来标明支持哪个系统 -->
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="bm-win" viewBox="0 0 24 24"><path fill="#2a9cf0" d="M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623"/></symbol><symbol id="bm-mac" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="bm-linux" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M12.504 0q-.232 0-.48.021c-4.226.333-3.105 4.807-3.17 6.298c-.076 1.092-.3 1.953-1.05 3.02c-.885 1.051-2.127 2.75-2.716 4.521c-.278.832-.41 1.684-.287 2.489a.4.4 0 0 0-.11.135c-.26.268-.45.6-.663.839c-.199.199-.485.267-.797.4c-.313.136-.658.269-.864.68c-.09.189-.136.394-.132.602c0 .199.027.4.055.536c.058.399.116.728.04.97c-.249.68-.28 1.145-.106 1.484c.174.334.535.47.94.601c.81.2 1.91.135 2.774.6c.926.466 1.866.67 2.616.47c.526-.116.97-.464 1.208-.946c.587-.003 1.23-.269 2.26-.334c.699-.058 1.574.267 2.577.2c.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071s1.592-.536 2.257-1.306c.631-.765 1.683-1.084 2.378-1.503c.348-.199.629-.469.649-.853c.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926c-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.36.36 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694c-.533-1.41-1.465-2.638-2.175-3.483c-.796-1.005-1.576-1.957-1.56-3.368c.026-2.152.236-6.133-3.544-6.139m.529 3.405h.013c.213 0 .396.062.584.198c.19.135.33.332.438.533c.105.259.158.459.166.724c0-.02.006-.04.006-.06v.105l-.004-.021l-.004-.024a1.8 1.8 0 0 1-.15.706a.95.95 0 0 1-.213.335a1 1 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.3 1.3 0 0 0-.22-.066c.05-.06.146-.133.183-.198q.08-.193.088-.402v-.02a1.2 1.2 0 0 0-.061-.4c-.045-.134-.101-.2-.183-.333c-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 0 0-.205.334a1.2 1.2 0 0 0-.09.4v.019q.002.134.02.267c-.193-.067-.438-.135-.607-.202a2 2 0 0 1-.018-.2v-.02a1.8 1.8 0 0 1 .15-.768a1.08 1.08 0 0 1 .43-.533a1 1 0 0 1 .594-.2zm-2.962.059h.036c.142 0 .27.048.399.135c.146.129.264.288.344.465c.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024c-.152.055-.274.135-.393.2q.018-.136.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.6.6 0 0 0-.166-.267a.25.25 0 0 0-.183-.064h-.021c-.071.006-.13.04-.186.132a.55.55 0 0 0-.12.27a1 1 0 0 0-.023.33v.015c.012.135.037.2.08.334c.046.134.098.2.166.268q.014.014.034.024c-.07.057-.117.07-.176.136a.3.3 0 0 1-.131.068a2.6 2.6 0 0 1-.275-.402a1.8 1.8 0 0 1-.155-.667a1.8 1.8 0 0 1 .08-.668a1.4 1.4 0 0 1 .283-.535c.128-.133.26-.2.418-.2m1.37 1.706c.332 0 .733.065 1.216.399c.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.57.57 0 0 1 .016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465c-.276.135-.588.292-1.012.267a1.1 1.1 0 0 1-.448-.067a4 4 0 0 1-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71q-.104-.403.193-.6c.224-.135.38-.271.483-.336c.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601c.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473c.286.534.855 1.659 1.102 3.024c.156-.005.33.018.513.064c.646-1.671-.546-3.467-1.089-3.966c-.22-.2-.232-.335-.123-.335c.59.534 1.365 1.572 1.646 2.757c.13.535.16 1.104.021 1.67c.067.028.135.06.205.067c1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224c-.915-.4-1.646-.336-1.77.465c-.008.043-.013.066-.018.135c-.068.023-.139.053-.209.064c-.43.268-.662.669-.793 1.187c-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35c-1.5 1.072-3.58 1.538-5.348.334a2.7 2.7 0 0 0-.402-.533a1.5 1.5 0 0 0-.275-.333c.182 0 .338-.03.465-.067a.62.62 0 0 0 .314-.334c.108-.267 0-.697-.345-1.163s-.931-.995-1.788-1.521c-.63-.4-.986-.87-1.15-1.396c-.165-.534-.143-1.085-.015-1.645c.245-1.07.873-2.11 1.274-2.763c.107-.065.037.135-.408.974c-.396.751-1.14 2.497-.122 3.854a8.1 8.1 0 0 1 .647-2.876c.564-1.278 1.743-3.504 1.836-5.268c.048.036.217.135.289.202c.218.133.38.333.59.465c.21.201.477.335.876.335q.058.005.11.006c.412 0 .73-.134.997-.268c.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377c.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876c.085.4.154.78.409 1.066c.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595c-.63.401-1.746.712-2.457 1.57c-.618.737-1.37 1.14-2.036 1.191c-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69c.176-.668.428-1.344.463-1.897c.037-.714.076-1.335.195-1.814c.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01q.08 0 .157.014c.376.055.706.333 1.023.752l.91 1.664l.003.003c.243.533.754 1.064 1.189 1.637c.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294c-.645.135-1.52.002-2.395-.464c-.968-.536-2.118-.469-2.857-.602q-.553-.1-.723-.4c-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118c-.055-.401-.083-.71.043-.94c.16-.334.396-.4.69-.533c.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838c.19-.201.38-.336.663-.336m7.159-9.074c-.435.201-.945.535-1.488.535c-.542 0-.97-.267-1.28-.466c-.154-.134-.28-.268-.373-.335c-.164-.134-.144-.333-.074-.333c.109.016.129.134.199.2c.096.066.215.2.36.333c.292.2.68.467 1.167.467c.485 0 1.053-.267 1.398-.466c.195-.135.445-.334.648-.467c.156-.136.149-.267.279-.267c.128.016.034.134-.147.332a8 8 0 0 1-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05c.074-.043.18-.027.26.004c.063 0 .16.067.15.135c-.006.049-.085.066-.135.066c-.055 0-.092-.043-.141-.068c-.052-.018-.146-.008-.163-.065m-.551 0c-.02.058-.113.049-.166.066c-.047.025-.086.068-.14.068c-.05 0-.13-.02-.136-.068c-.01-.066.088-.133.15-.133c.08-.031.184-.047.259-.005c.019.009.036.03.03.05v.02h.003z"/></symbol><symbol id="bm-harmony" viewBox="0 0 24 24"><path fill="#f5f5f7" d="M1.861 0H3.59v3.548h3.861V0H9.19v8.883H7.458V5.136H3.59v3.746H1.858Zm11.993 0h1.706l2.809 4.7h.1L21.278 0h1.719v8.883h-1.719v-4.38l.1-1.489h-.1l-2.334 3.983h-1.039l-2.347-3.983h-.1l.1 1.489v4.38h-1.706Zm4.702 21.648a4 4 0 0 1-1.154-.161a3.4 3.4 0 0 1-1.01-.484a3.5 3.5 0 0 1-.8-.782a3.8 3.8 0 0 1-.538-1.092l1.666-.62a2.4 2.4 0 0 0 .643 1.116a1.68 1.68 0 0 0 1.207.434a2.2 2.2 0 0 0 .524-.062a1.8 1.8 0 0 0 .459-.2a1 1 0 0 0 .328-.335a.9.9 0 0 0 .118-.459a1.05 1.05 0 0 0-.092-.447a1 1 0 0 0-.315-.373a2.5 2.5 0 0 0-.564-.335a8 8 0 0 0-.852-.335l-.577-.2a5 5 0 0 1-.774-.335a3.4 3.4 0 0 1-.7-.509a2.7 2.7 0 0 1-.525-.695a2.1 2.1 0 0 1-.2-.918a2.25 2.25 0 0 1 .21-.968a2.4 2.4 0 0 1 .616-.794a2.9 2.9 0 0 1 .957-.533a3.7 3.7 0 0 1 1.246-.2a3.6 3.6 0 0 1 1.22.186a2.8 2.8 0 0 1 .879.459a2.5 2.5 0 0 1 .59.608a3 3 0 0 1 .328.633l-1.56.62a1.55 1.55 0 0 0-.485-.67a1.4 1.4 0 0 0-.944-.3a1.66 1.66 0 0 0-.957.261a.75.75 0 0 0-.38.658a.84.84 0 0 0 .367.682a4.2 4.2 0 0 0 1.167.534l.59.186a6.3 6.3 0 0 1 1.023.434a3 3 0 0 1 .8.57a2.2 2.2 0 0 1 .511.769a2.4 2.4 0 0 1 .183.98a2.3 2.3 0 0 1-.3 1.2a2.6 2.6 0 0 1-.747.819a3.4 3.4 0 0 1-1.036.484a4.2 4.2 0 0 1-1.128.161Zm-13.028 0a4.44 4.44 0 0 1-3.23-1.34a4.8 4.8 0 0 1-.956-1.476a4.9 4.9 0 0 1-.339-1.824a4.8 4.8 0 0 1 .339-1.811a4.6 4.6 0 0 1 .956-1.477a4.4 4.4 0 0 1 1.427-.992a4.5 4.5 0 0 1 1.8-.36a4.4 4.4 0 0 1 1.79.36a4.3 4.3 0 0 1 1.44.992a4.4 4.4 0 0 1 .944 1.477a4.7 4.7 0 0 1 .351 1.811a4.8 4.8 0 0 1-.351 1.824a4.6 4.6 0 0 1-.944 1.476a4.5 4.5 0 0 1-3.23 1.34Zm0-1.588a2.8 2.8 0 0 0 1.125-.223a2.8 2.8 0 0 0 .92-.621a2.7 2.7 0 0 0 .617-.955a3.3 3.3 0 0 0 .23-1.253a3.2 3.2 0 0 0-.23-1.24a2.7 2.7 0 0 0-.617-.968a2.8 2.8 0 0 0-.92-.62a2.8 2.8 0 0 0-1.125-.223a2.86 2.86 0 0 0-2.057.844a3 3 0 0 0-.617.968a3.4 3.4 0 0 0-.218 1.24a3.5 3.5 0 0 0 .218 1.253a3 3 0 0 0 .617.955a2.86 2.86 0 0 0 2.057.843m-3.297 2.428h6.5V24h-6.5Z"/></symbol><symbol id="bm-android" viewBox="0 0 24 24"><path fill="#3ddc84" d="M18.44 5.559q-1.015 1.748-2.028 3.498q-.055-.023-.111-.043a12.1 12.1 0 0 0-8.68.033C7.537 8.897 5.868 6.026 5.6 5.56a1 1 0 0 0-.141-.19a1.104 1.104 0 0 0-1.768 1.298c1.947 3.37-.096-.216 1.948 3.36c.017.03-.495.263-1.393 1.017C2.9 12.176.452 14.772 0 18.99h24a11.7 11.7 0 0 0-.746-3.068a12.1 12.1 0 0 0-2.74-4.184a12 12 0 0 0-2.131-1.687c.66-1.122 1.312-2.256 1.965-3.385a1.11 1.11 0 0 0-.008-1.12a1.1 1.1 0 0 0-.852-.532c-.522-.054-.939.313-1.049.545m-.04 8.46c.395.593.324 1.331-.156 1.65c-.48.32-1.188.1-1.582-.493s-.324-1.33.156-1.65c.473-.316 1.182-.11 1.582.494m-11.193-.492c.48.32.55 1.058.156 1.65c-.394.593-1.103.815-1.584.495c-.48-.32-.55-1.058-.156-1.65c.4-.603 1.109-.811 1.584-.495"/></symbol></svg>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28"><span>DeepWhale <span lang="zh-CN">深鲸</span></span></a>
+  <nav aria-label="页面导航 / Sections">
+    <a href="#download" data-zh="下载" data-en="Downloads">下载</a>
+    <a href="#products" data-zh="产品" data-en="Products">产品</a>
+    <a href="#features" data-zh="特性" data-en="Features">特性</a>
+    <a href="#plugins" data-zh="插件" data-en="Plugins">插件</a>
+    <a href="#ecosystem" data-zh="生态" data-en="Ecosystem">生态</a>
+    <a href="#faq" data-zh="常见问题" data-en="FAQ">常见问题</a>
+  </nav>
+  <a class="gh" href="https://github.com/feely0208/deepwhale-desktop" target="_blank" rel="noopener" aria-label="GitHub"><span class="gh-t">GitHub</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M10 6H7.5A1.5 1.5 0 0 0 6 7.5v9A1.5 1.5 0 0 0 7.5 18h9a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></a>
+  <div class="lang" role="group" aria-label="语言 / Language">
+    <button type="button" data-lang="zh" aria-pressed="true">中</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ===== 首屏：左边一句话说清是什么并给出该下的包，右边是发光粒子 ===== -->
+<section class="hero" id="hero">
+  <div class="wrap">
+    <div class="hero-copy reveal">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-zh="开源 · MIT 许可" data-en="Open source · MIT licensed">开源 · MIT 许可</span></p>
+      <h1 data-zh='让 DeepSeek<br><span class="hl">触手可及</span>' data-en='DeepSeek,<br><span class="hl">within reach</span>'>让 DeepSeek<br><span class="hl">触手可及</span></h1>
+      <p class="lede" data-zh="跨平台桌面壳与移动端，把 DeepSeek Harness 带到你的每一块屏幕。" data-en="A cross-platform desktop shell and mobile client that bring DeepSeek Harness to every screen you own.">跨平台桌面壳与移动端，把 DeepSeek Harness 带到你的每一块屏幕。</p>
+      <ul class="plats" id="plats" aria-label="支持平台 / Platforms"></ul>
+      <!-- 按访问者的系统推荐安装包，JS 注入 -->
+      <div class="pick" id="pick" aria-live="polite"></div>
+    </div>
+    <div class="stage-wrap reveal" style="--d:140ms">
+      <div class="stage"><canvas id="glow" width="600" height="600" aria-hidden="true"></canvas></div>
+      <div class="stage-bar">
+        <span class="mono" data-zh="发光粒子 · 移动鼠标试试" data-en="Luminous particles · move your cursor">发光粒子 · 移动鼠标试试</span>
+        <button type="button" class="motion" id="motion" aria-pressed="false">暂停动效</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 下载中心：与官网下载中心同一份清单，JS 渲染 ===== -->
+<section class="sec" id="download">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="01 — 下载" data-en="01 — Download">01 — 下载</span></p>
+        <h2 data-zh="下载中心" data-en="Download Center">下载中心</h2>
+      </div>
+      <p class="lede" data-zh="深鲸桌面与深鲸 Mobile 免费开源（MIT）、免注册；深鲸律师端为商业授权产品，需激活后使用。" data-en="DeepWhale Desktop and Mobile are free and open source (MIT), no sign-up; DeepWhale Lawyer is a licensed product that needs activation.">深鲸桌面与深鲸 Mobile 免费开源（MIT）、免注册；深鲸律师端为商业授权产品，需激活后使用。</p>
+    </div>
+    <div id="sheet"></div>
+    <div class="dl-foot">
+      <aside class="card help reveal" aria-labelledby="help-h">
+        <h3 id="help-h" data-zh="不知道下哪个？" data-en="Not sure which to pick?">不知道下哪个？</h3>
+        <dl>
+          <dt data-zh="只想用 AI 助手 → 深鲸桌面" data-en="Just want the AI assistant → DeepWhale Desktop">只想用 AI 助手 → 深鲸桌面</dt>
+          <dd data-zh="按你的系统选一个即可：Windows 选 EXE、macOS 先看芯片（Apple 芯片选 arm64 / Intel 选 x64）、Linux 选 AppImage 最省事。" data-en="Pick the one for your OS. Windows: EXE. macOS: check your chip (Apple Silicon = arm64, Intel = x64). Linux: AppImage is easiest.">按你的系统选一个即可：Windows 选 EXE、macOS 先看芯片（Apple 芯片选 arm64 / Intel 选 x64）、Linux 选 AppImage 最省事。</dd>
+          <dt data-zh="律师、要用法律模式 → 深鲸律师端（或选深鲸套装）" data-en="Lawyer, need Legal Mode → DeepWhale Lawyer, or the Suite">律师、要用法律模式 → 深鲸律师端（或选深鲸套装）</dt>
+          <dd data-zh="律师端是独立的付费授权产品，需在律师端内完成激活；桌面端免费开源。两者配合使用：在桌面端新建会话时选「法律模式」，律师端会自动弹出。" data-en="The Lawyer app is a licensed product and must be activated inside the app; Desktop is free and open source. They work together: pick Legal Mode for a new session in Desktop and the Lawyer app opens.">律师端是独立的付费授权产品，需在律师端内完成激活；桌面端免费开源。两者配合使用：在桌面端新建会话时选「法律模式」，律师端会自动弹出。</dd>
+          <dt data-zh="想一次下齐（桌面 + 律师端）→ 深鲸套装" data-en="Want both at once → DeepWhale Suite">想一次下齐（桌面 + 律师端）→ 深鲸套装</dt>
+          <dd data-zh="装完后记得先打开一次律师端完成激活，否则桌面端里选「法律模式」不会弹出律师端。" data-en="After installing, open the Lawyer app once to activate it; otherwise choosing Legal Mode in Desktop will not open it.">装完后记得先打开一次律师端完成激活，否则桌面端里选「法律模式」不会弹出律师端。</dd>
+        </dl>
+      </aside>
+      <!-- 只给 Windows 访客看：安装包没有代码签名证书，Defender 偶尔误报 -->
+      <aside class="card warn reveal" id="win-note" aria-labelledby="win-note-h" hidden style="--d:80ms">
+        <h3 id="win-note-h"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.8z"/><path d="M12 8.5v4.5M12 16.2v.1"/></svg><span data-zh="Windows 用户请先看这段" data-en="Windows users, read this first">Windows 用户请先看这段</span></h3>
+        <p data-zh="安装包没有商业代码签名证书，Windows Defender 偶尔会误报。这是误报，文件没有坏，按下面的步骤处理即可。" data-en="Our installers have no commercial code-signing certificate, so Windows Defender occasionally flags them by mistake. It is a false positive; the file is fine. Follow these steps.">安装包没有商业代码签名证书，Windows Defender 偶尔会误报。这是误报，文件没有坏，按下面的步骤处理即可。</p>
+        <ol>
+          <li data-zh="提示「Windows 已保护你的电脑」→ 点「更多信息」→「仍要运行」" data-en='If you see "Windows protected your PC", click "More info" and then "Run anyway"'>提示「Windows 已保护你的电脑」→ 点「更多信息」→「仍要运行」</li>
+          <li data-zh="文件被隔离或删除 → 打开「Windows 安全中心 → 病毒和威胁防护 → 保护历史记录」，找到该条目点「还原」。" data-en='If the file was quarantined, open Windows Security, then Virus and threat protection, then Protection history, and choose "Restore" for that item.'>文件被隔离或删除 → 打开「Windows 安全中心 → 病毒和威胁防护 → 保护历史记录」，找到该条目点「还原」。</li>
+        </ol>
+      </aside>
+    </div>
+    <p class="dl-more reveal">
+      <a class="more" href="https://deepwhale.org.cn/download.html" target="_blank" rel="noopener" data-zh="国内访问 GitHub 慢？官网下载中心提供直连下载" data-en="GitHub slow where you are? The official download center serves the same packages directly">国内访问 GitHub 慢？官网下载中心提供直连下载</a>
+      <a class="more" href="https://github.com/feely0208/deepwhale-desktop/releases" data-zh="全部版本与更新日志" data-en="All releases and changelog">全部版本与更新日志</a>
+    </p>
+  </div>
+</section>
+
+<!-- ===== 产品家族 ===== -->
+<section class="sec alt" id="products">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="02 — 产品" data-en="02 — Products">02 — 产品</span></p>
+        <h2 data-zh="产品家族" data-en="Product Family">产品家族</h2>
+      </div>
+      <p class="lede" data-zh="一个生态，多端覆盖：桌面、手机、律师工作台与鸿蒙原生应用。桌面与移动端免费开源，律师工作台商业授权；AI 功能一律连你自己的 DeepSeek API Key。" data-en="One ecosystem, every screen: desktop, phone, a lawyer’s workbench and HarmonyOS native apps. Desktop and mobile are free and open source, the legal workbench is licensed, and AI features always use your own DeepSeek API key.">一个生态，多端覆盖：桌面、手机、律师工作台与鸿蒙原生应用。桌面与移动端免费开源，律师工作台商业授权；AI 功能一律连你自己的 DeepSeek API Key。</p>
+    </div>
+    <ul class="prods" id="products-grid"></ul>
+  </div>
+</section>
+
+<!-- ===== 核心特性 ===== -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="03 — 特性" data-en="03 — Features">03 — 特性</span></p>
+        <h2 data-zh="核心特性" data-en="Features">核心特性</h2>
+      </div>
+    </div>
+    <ul class="bento" id="features-grid"></ul>
+  </div>
+</section>
+
+<!-- ===== DSH 插件 ===== -->
+<section class="sec alt" id="plugins">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="04 — 插件" data-en="04 — Plugins">04 — 插件</span></p>
+        <h2 data-zh="DSH 插件" data-en="DSH Plugins">DSH 插件</h2>
+      </div>
+      <p class="lede" data-zh="一百多款 DSH 插件，装在任意支持 DSH 的载体上，不绑定桌面端；每个插件各管一件事，按需安装。网安守护系列全部免费开源（MIT），其余多数免费可用，少数为专有或商业授权——卡片上逐个标明。" data-en="A hundred-plus DSH plugins. They run on any DSH host, are not tied to the desktop app, and each does one job. The Cyber Guard series is all free and open source (MIT); most of the rest are free to use, a few are proprietary or licensed, as labelled on each card.">一百多款 DSH 插件，装在任意支持 DSH 的载体上，不绑定桌面端；每个插件各管一件事，按需安装。网安守护系列全部免费开源（MIT），其余多数免费可用，少数为专有或商业授权——卡片上逐个标明。</p>
+    </div>
+    <ul class="cards" id="plugins-grid"></ul>
+    <div class="acts-row" id="plugins-acts"></div>
+  </div>
+</section>
+
+<!-- ===== 免费声明：整页唯一的亮色带 ===== -->
+<section class="free" aria-labelledby="free-h">
+  <div class="wrap">
+    <h2 id="free-h" data-zh="桌面与移动端免费开源（MIT），无套路" data-en="Desktop and mobile are free and open source (MIT). No tricks.">桌面与移动端免费开源（MIT），无套路</h2>
+    <ul class="nos">
+      <li data-zh="无内购" data-en="No in-app purchases">无内购</li>
+      <li data-zh="无订阅" data-en="No subscriptions">无订阅</li>
+      <li data-zh="无广告" data-en="No ads">无广告</li>
+      <li data-zh="无隐藏收费" data-en="No hidden fees">无隐藏收费</li>
+    </ul>
+    <p class="warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.1"/></svg><span data-zh="如果有人向您以任何形式出售此软件，请拒绝交易。" data-en="If anyone tries to sell you this software, refuse.">如果有人向您以任何形式出售此软件，请拒绝交易。</span></p>
+  </div>
+</section>
+
+<!-- ===== 生态产品 ===== -->
+<section class="sec" id="ecosystem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="05 — 生态" data-en="05 — Ecosystem">05 — 生态</span></p>
+        <h2 data-zh="生态产品" data-en="Ecosystem">生态产品</h2>
+      </div>
+      <p class="lede" data-zh="深鲸之外，还有一组鸿蒙原生应用、面向企业与律所的工具和一套开源法律技能，持续扩展中。" data-en="Beyond the core apps: HarmonyOS native apps, tools for teams and law firms, and an open-source legal skill set, all still growing.">深鲸之外，还有一组鸿蒙原生应用、面向企业与律所的工具和一套开源法律技能，持续扩展中。</p>
+    </div>
+    <div id="ecosystem-body"></div>
+  </div>
+</section>
+
+<!-- ===== 常见问题 ===== -->
+<section class="sec alt" id="faq">
+  <div class="wrap faq-grid">
+    <div class="reveal">
+      <p class="kicker"><span data-zh="06 — 常见问题" data-en="06 — FAQ">06 — 常见问题</span></p>
+      <h2 data-zh="常见问题" data-en="FAQ">常见问题</h2>
+    </div>
+    <div class="faq reveal" id="faq-list"></div>
+  </div>
+</section>
+
+<!-- ===== 联系我们 ===== -->
+<section class="sec" id="contact">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <p class="kicker"><span data-zh="07 — 联系" data-en="07 — Contact">07 — 联系</span></p>
+        <h2 data-zh="联系我们" data-en="Contact">联系我们</h2>
+      </div>
+    </div>
+    <div class="qrs">
+      <figure class="qr reveal"><img src="assets/contact-wechat.png" alt="微信群二维码 / WeChat group QR code" width="168" height="168"><figcaption data-zh="微信群" data-en="WeChat Group">微信群</figcaption></figure>
+      <figure class="qr reveal" style="--d:80ms"><img src="assets/contact-qq.jpg" alt="QQ 群二维码 / QQ group QR code" width="168" height="168"><figcaption data-zh="QQ 群" data-en="QQ Group">QQ 群</figcaption></figure>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28"><span>DeepWhale <span lang="zh-CN">深鲸</span></span></a>
+      <p class="foot-links">
+        <a href="https://github.com/feely0208/deepwhale-desktop" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/feely0208/deepwhale-desktop/releases" data-zh="发布记录" data-en="Releases">发布记录</a>
+        <a href="https://github.com/feely0208/deepwhale-desktop/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+      </p>
+    </div>
+    <p class="disc" data-zh="本项目是基于 DeepSeek Harness 构建的社区产品，并非 DeepSeek 官方产品，也不代表 DeepSeek 官方立场。本项目完全开源免费。" data-en="This is a community product based on DeepSeek Harness, not an official DeepSeek product and not affiliated with DeepSeek. Completely open source and free.">本项目是基于 DeepSeek Harness 构建的社区产品，并非 DeepSeek 官方产品，也不代表 DeepSeek 官方立场。本项目完全开源免费。</p>
+  </div>
+</footer>
+
+<button type="button" class="totop" id="totop" aria-label="回到顶部"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<noscript><p class="noscript" lang="zh-CN">此页面的下载列表与中英切换需要启用 JavaScript。</p></noscript>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 版本常量 —— 发新版只改这里。
+   * 变量名和下面的拼接写法会被发版脚本按文本匹配，请勿改名或改写法：
+   *   scripts/bump-site-version.js     发版时把版本号整体前移
+   *   scripts/check-homepage-links.js  发布前逐个 HEAD GitHub 附件，404 就不许发布
+   * ============================================================ */
+  var GH = 'https://github.com/feely0208/deepwhale-desktop/releases/download';
+  var DESKTOP_VERSION = 'v1.0.65';            /* 深鲸桌面的 release tag */
+  var DESKTOP_VER = DESKTOP_VERSION.replace(/^v/, '');   /* 文件名里的版本号，自动跟随上面的 tag */
+  var SUITE_TAG = 'suite-v1.0.65';            /* 套装的 release tag，与桌面的 tag 不同名 */
+  var SUITE_VER = '1.0.65';                   /* 套装文件名里的版本号 */
+  var LAWYER_VER = '0.1.14';                  /* 律师端版本号，只用于显示 */
+  /* 下面几项发版脚本不维护：对应产品发新版后，要手工改这里 */
+  var MOBILE_VERSION = 'v1.1.4';
+  var HARMONY_MOBILE_VERSION = 'v1.0.1';
+  var CONNECT_VERSION = 'v1.0.0';
+  var LAWYER_HARMONY_VERSION = 'v1.0.2';
+  var LEGALCORP_VERSION = 'v1.0.2';
+  var EVIDENCE_VERSION = 'v1.0.0';
+  var YINGSHI_VERSION = 'v1.0.2';
+  var DESENSITIZE_VERSION = 'v1.2.0';
+  /* 官网下载通道：按 key 302 到当前最新的安装包，地址不随版本变。
+     律师端与手机版没有 GitHub Release，走这里；桌面与套装仍走 GitHub Releases。 */
+  var DL = 'https://deepwhale.org.cn/dl/';
+  var APPG = 'https://appgallery.huawei.com/app/detail?id=';
+  var SHARE = '&channelId=SHARE&source=appshare';
+
+  var LANG = 'zh';
+  try { LANG = localStorage.getItem('dw_lang') || 'zh'; } catch (e) { /* 隐私模式下读不到，用默认 */ }
+  function t(zh, en) { return LANG === 'zh' ? zh : en; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var paintMotion = function () {};
+
+  /* ===== 线条图标（1.7px 描边，跟随文字颜色）===== */
+  function icon(size, paths) {
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+  var P = {
+    down: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+    ext: '<path d="M14 5h5v5M19 5l-8 8M10 6H7.5A1.5 1.5 0 0 0 6 7.5v9A1.5 1.5 0 0 0 7.5 18h9a1.5 1.5 0 0 0 1.5-1.5V14"/>',
+    pause: '<path d="M9 5v14M15 5v14"/>',
+    play: '<path d="M8 5.5v13l10-6.5z"/>',
+    bot: '<rect x="4.5" y="8" width="15" height="11" rx="2.5"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 5.5h3M11 18.5h2"/>',
+    monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M2.5 8.5h19M9 20.5h6M12 17v3.5"/>',
+    swap: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+    scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 4.5-1 7-2 2.5 1 5 2 7 2h2"/>',
+    brief: '<rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M16 21V5.5A1.5 1.5 0 0 0 14.5 4h-5A1.5 1.5 0 0 0 8 5.5V21M2.5 12.5h19"/>',
+    shield: '<path d="M12 3l7 2.8v5.4c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V5.8z"/><path d="M9 12l2.2 2.2 3.8-4"/>',
+    image: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M3 16.5l5-5 4 4 3.5-3.5 5.5 5.5"/>',
+    paw: '<circle cx="7" cy="9.5" r="1.7"/><circle cx="12" cy="7.2" r="1.7"/><circle cx="17" cy="9.5" r="1.7"/><path d="M12 12c-2.8 0-5.2 2.3-5.2 4.6 0 1.5 1.1 2.4 2.5 2.4 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.4 0 2.5-.9 2.5-2.4 0-2.3-2.4-4.6-5.2-4.6z"/>',
+    gauge: '<path d="M4 15.5a8 8 0 1 1 16 0"/><path d="M12 15.5l4.2-5.2"/><circle cx="12" cy="15.5" r="1.3"/>',
+    key: '<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M18 12v3M21 12v2"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+    link: '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.2-2.2z"/>'
+  };
+  P.desktop = P.monitor;          /* 沿用的旧数据里叫 desktop */
+  function pic(name, size) { return icon(size || 20, P[name]); }
+  /* ===== 系统标志：真实的 Windows / Apple / Linux / HarmonyOS / Android 标志，
+     定义在页面顶部的 sprite 里（bm-*，由 brands.py 生成），这里只引用。
+     数字是显示尺寸：鸿蒙是「HM / OS」字标，笔画细，放大一点才看得清 ===== */
+  var BM = { win: 24, mac: 24, linux: 24, harmony: 28, android: 24 };
+  function osMark(name, size) {
+    size = size || BM[name];
+    return '<svg class="bm" width="' + size + '" height="' + size + '" aria-hidden="true"><use href="#bm-' + name + '"></use></svg>';
+  }
+  var I = { down: icon(16, P.down), ext: icon(14, P.ext) };
+
+  /* ============================================================
+   * 下载清单 —— 与官网下载中心同一份，外加已上架的映视投屏和脱敏工具：9 个产品、23 个平台 / 包。
+   * you 是它对应的访问者系统（见 detectOS），对上后卡片高亮。
+   * ============================================================ */
+  var DOWNLOADS = [
+    { id: 'dl-desktop', img: 'assets/icon.png', ico: 'monitor', cols: 'c5', nameZh: '深鲸桌面', nameEn: 'DeepWhale Desktop', ver: DESKTOP_VERSION, licZh: '免费 · 开源', licEn: 'Free · Open source',
+      subZh: '跨平台桌面端 · 已内置完整运行环境，装完即用', subEn: 'Cross-platform desktop · runtime bundled, works out of the box',
+      items: [
+      { os: 'mac-arm', you: 'mac-arm', glyph: 'mac', nameZh: 'macOS（Apple 芯片）', nameEn: 'macOS (Apple Silicon)', archZh: 'M1 及更新', archEn: 'M1 and later', fmt: 'DMG',
+        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-arm64.dmg', btnZh: '下载 DMG', btnEn: 'Download DMG',
+        noteZh: '① 打开 dmg，把「DeepWhale Desktop」拖进「应用程序」；② 首次打开若提示「已损坏 / 无法验证开发者」，是没有 Apple 开发者证书时的正常提示，文件没有坏：右键图标 →「打开」→ 再点一次「打开」。',
+        noteEn: '① Open the dmg and drag the app into Applications. ② If macOS says "damaged / cannot verify developer", that is the normal unsigned-app warning (the file is fine): right-click the icon, then Open, then Open again.' },
+      { os: 'mac-x64', you: 'mac-x64', glyph: 'mac', nameZh: 'macOS（Intel）', nameEn: 'macOS (Intel)', archZh: 'Intel x64', archEn: 'Intel x64', fmt: 'DMG',
+        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x64.dmg', btnZh: '下载 DMG', btnEn: 'Download DMG',
+        noteZh: '步骤同上。若不确定芯片型号：左上角苹果菜单 →「关于本机」，看「芯片 / 处理器」。',
+        noteEn: 'Same steps as above. To check your chip: Apple menu, then About This Mac.' },
+      { os: 'win', you: 'win', glyph: 'win', nameZh: 'Windows', nameEn: 'Windows', archZh: 'Windows 10 / 11 · x64', archEn: 'Windows 10 / 11 · x64', fmt: 'EXE',
+        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x64-Setup.exe', btnZh: '下载 EXE', btnEn: 'Download EXE',
+        noteZh: '双击安装，一路「下一步」，装完自动创建开始菜单与桌面快捷方式。若弹出「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」（未购买代码签名证书，属正常提示，文件没有坏）。',
+        noteEn: 'Run the installer and click Next through it; Start Menu and desktop shortcuts are created automatically. If SmartScreen warns, choose More info and then Run anyway (normal for an unsigned build).' },
+      { os: 'linux-appimage', you: 'linux-appimage', glyph: 'linux', nameZh: 'Linux（AppImage）', nameEn: 'Linux (AppImage)', archZh: '通用 · 免安装便携版', archEn: 'Universal · portable', fmt: 'AppImage',
+        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage', btnZh: '下载 AppImage', btnEn: 'Download AppImage',
+        noteZh: '先在终端加执行权限再运行：<code>chmod +x DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage</code>。建议放到固定目录（如 <code>~/Applications</code>）后再用。',
+        noteEn: 'Make it executable first: <code>chmod +x DeepWhale-Desktop-' + DESKTOP_VER + '-x86_64.AppImage</code>. Keeping it in a permanent folder such as <code>~/Applications</code> is recommended.' },
+      { os: 'linux-deb', glyph: 'linux', nameZh: 'Linux（deb）', nameEn: 'Linux (deb)', archZh: 'Debian / Ubuntu', archEn: 'Debian / Ubuntu', fmt: 'DEB',
+        href: GH + '/' + DESKTOP_VERSION + '/DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb', btnZh: '下载 deb', btnEn: 'Download .deb',
+        noteZh: '双击用软件中心安装（会要求输入开机密码），或终端执行 <code>sudo apt install ./DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb</code>。',
+        noteEn: 'Double-click to install via Software Center, or run <code>sudo apt install ./DeepWhale-Desktop-' + DESKTOP_VER + '-amd64.deb</code>.' }
+    ] },
+    { id: 'dl-connect', img: 'assets/connect-icon.png', ico: 'swap', wide: true, nameZh: '深鲸互联', nameEn: 'DeepWhale Connect', ver: CONNECT_VERSION,
+      subZh: '鸿蒙手机与 Windows 电脑 · 局域网直连传文件、文字与投屏', subEn: 'HarmonyOS phone and Windows PC · direct file, text and screen sharing on your LAN',
+      descZh: '手机扫一下电脑上的二维码即可配对；无需账号，内容只在你自己的设备之间传输。',
+      descEn: 'Pair your phone with the PC by scanning a QR code; no account needed, and content stays between your own devices.',
+      items: [
+      { os: 'connect-win', you: 'win', glyph: 'win', nameZh: 'Windows 版', nameEn: 'Windows', archZh: 'Windows 10 / 11 · x64', archEn: 'Windows 10 / 11 · x64', fmt: 'EXE', ext: true,
+        href: 'https://deepwhale.org.cn/connect/', btnZh: '前往下载页', btnEn: 'Download page',
+        hintZh: '电脑上打开后会显示二维码', hintEn: 'Open it on the PC and a QR code appears',
+        noteZh: '下载安装后打开深鲸互联，电脑上会显示二维码；手机端装好后扫码即可配对。无需账号，内容只在你自己的设备之间传输。',
+        noteEn: 'Install and open DeepWhale Connect; the PC shows a QR code for your phone to scan. No account; content stays between your devices.' },
+      { os: 'connect-harmony', glyph: 'harmony', nameZh: '鸿蒙手机端', nameEn: 'HarmonyOS phone', archZh: 'HarmonyOS 5.0+ · 手机', archEn: 'HarmonyOS 5.0+ · phone', fmt: 'AppGallery', ver: CONNECT_VERSION, ext: true,
+        hintZh: '应用市场免费安装，扫码即连', hintEn: 'Free on AppGallery; scan the code to connect',
+        href: APPG + 'com.deepwhale.connect' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '在华为应用市场搜索「深鲸互联」安装；手机端免费、无内购。',
+        noteEn: 'Search "DeepWhale Connect" in Huawei AppGallery. The phone app is free with no in-app purchases.' }
+    ] },
+    { id: 'dl-mobile', img: 'assets/mobile-icon.png', ico: 'phone', cols: 'c4', steps: true, nameZh: '深鲸 Mobile（安卓 / 鸿蒙）', nameEn: 'DeepWhale Mobile (Android / HarmonyOS)', ver: MOBILE_VERSION, licZh: '免费 · 开源', licEn: 'Free · Open source',
+      subZh: '手机端 · 扫码配对即连（局域网直连 / 外出中继）', subEn: 'Mobile client · QR pairing, LAN direct or self-hosted relay',
+      items: [
+      { os: 'android', you: 'android', glyph: 'android', nameZh: '安卓 / 鸿蒙 4.x', nameEn: 'Android / HarmonyOS 4.x', archZh: '手机 / 平板', archEn: 'Phone / tablet', fmt: 'APK',
+        href: DL + 'mobile-apk', btnZh: '下载 APK', btnEn: 'Download APK',
+        noteZh: '桌面端点「开启手机访问」，手机扫二维码或填地址 + 6 位配对码即可；不需要公网 IP、不用自己配 nginx / frp：局域网直连，外出自动走自建中继。配对一次后重开 App 自动进入。',
+        noteEn: 'Open "Mobile access" on the desktop, then scan the QR code or enter the address and 6-digit pair code. No public IP and no nginx/frp setup: LAN connects directly and the self-hosted relay covers the outside case. Pair once; later launches reconnect automatically.' },
+      { os: 'mobile-harmony', glyph: 'harmony', nameZh: '鸿蒙 HarmonyOS 5.0+', nameEn: 'HarmonyOS 5.0+', archZh: '手机 / 平板 · 应用市场', archEn: 'Phone / tablet · AppGallery', fmt: 'AppGallery', ver: HARMONY_MOBILE_VERSION, ext: true,
+        href: APPG + 'org.deepwhale.mobile' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '华为应用市场内搜索「鲸伴」或「深鲸」即可安装；已通过华为审核、正式上架。鸿蒙原生版，扫码直连同一 WiFi 下的电脑，外出走自建中继。',
+        noteEn: 'Search "DeepWhale" or "鲸伴" in Huawei AppGallery. Native HarmonyOS build: pair by QR on the same Wi-Fi; the self-hosted relay covers outside access.' }
+    ] },
+    { id: 'dl-lawyer', img: 'assets/lawyer-icon.png', ico: 'scale', cols: 'c6', nameZh: '深鲸律师端（法律版）', nameEn: 'DeepWhale Lawyer (Legal Edition)', ver: 'v' + LAWYER_VER, licZh: '商业授权 · 需激活', licEn: 'Licensed · activation required',
+      subZh: '面向律师执业全流程', subEn: 'Full legal practice workflow',
+      items: [
+      { os: 'lawyer-win', you: 'win', glyph: 'win', nameZh: 'Windows x64', nameEn: 'Windows x64', archZh: 'Windows 10 / 11', archEn: 'Windows 10 / 11', fmt: 'EXE',
+        href: DL + 'lawyer-win', btnZh: '下载 EXE', btnEn: 'Download EXE',
+        noteZh: '① 双击安装，一路「下一步」（自动创建快捷方式）；② 装完务必先打开一次律师端并完成激活：Windows 上的 deepwhale-law 链接协议是律师端「第一次运行时」才登记的，只装不打开则协议不登记，之后在深鲸桌面里选「法律模式」不会弹出律师端。',
+        noteEn: '① Run the installer (Next through it; shortcuts are created). ② You MUST open the Lawyer app once and activate it: the deepwhale-law link protocol is only registered on its first run, so choosing Legal Mode in DeepWhale Desktop will not open it otherwise.' },
+      { os: 'lawyer-mac-arm', you: 'mac-arm', glyph: 'mac', nameZh: 'macOS（Apple 芯片）', nameEn: 'macOS (Apple Silicon)', archZh: 'M1 及更新', archEn: 'M1 and later', fmt: 'ZIP',
+        href: DL + 'lawyer-mac-arm', btnZh: '下载 ZIP', btnEn: 'Download ZIP',
+        noteZh: '① 解压 → ② 双击包内「首次使用请双击我」（它会解除系统拦截并启动）→ ③ 把「深鲸律师端.app」拖进「应用程序」，macOS 拖进去时系统就自动登记好链接协议，不需要额外操作 → ④ 打开律师端登录激活。',
+        noteEn: '① Unzip. ② Double-click the bundled launcher to bypass Gatekeeper. ③ Drag the app into Applications (macOS registers the link protocol automatically). ④ Open it and activate.' },
+      { os: 'lawyer-mac-x64', you: 'mac-x64', glyph: 'mac', nameZh: 'macOS（Intel）', nameEn: 'macOS (Intel)', archZh: 'Intel 芯片', archEn: 'Intel x64', fmt: 'ZIP',
+        href: DL + 'lawyer-mac-x64', btnZh: '下载 ZIP', btnEn: 'Download ZIP',
+        noteZh: '步骤与 Apple 芯片版相同：① 解压 → ② 双击包内「首次使用请双击我」→ ③ 把「深鲸律师端.app」拖进「应用程序」→ ④ 打开律师端登录激活。',
+        noteEn: 'Same steps as the Apple Silicon build: ① Unzip. ② Double-click the bundled launcher to bypass Gatekeeper. ③ Drag the app into Applications (macOS registers the link protocol automatically). ④ Open it and activate.' },
+      { os: 'lawyer-linux-appimage', you: 'linux-appimage', glyph: 'linux', nameZh: 'Linux（AppImage）', nameEn: 'Linux (AppImage)', archZh: '通用 · 免安装便携版', archEn: 'Universal · portable', fmt: 'AppImage',
+        href: DL + 'lawyer-linux-appimage', btnZh: '下载 AppImage', btnEn: 'Download AppImage',
+        noteZh: '加执行权限后运行：<code>chmod +x DeepWhale-Lawyer-' + LAWYER_VER + '-x86_64.AppImage</code>。务必先运行一次律师端（Linux 上的链接协议同样是首次运行时才登记）。',
+        noteEn: 'chmod +x then run it. You MUST run the Lawyer app once: on Linux the link protocol is registered on first run too.' },
+      { os: 'lawyer-linux-deb', glyph: 'linux', nameZh: 'Linux（deb）', nameEn: 'Linux (deb)', archZh: 'Debian / Ubuntu', archEn: 'Debian / Ubuntu', fmt: 'DEB',
+        href: DL + 'lawyer-linux-deb', btnZh: '下载 deb', btnEn: 'Download .deb',
+        noteZh: '双击用软件中心安装，或 <code>sudo apt install ./DeepWhale-Lawyer-' + LAWYER_VER + '-x86_64.deb</code>。装完务必先打开一次律师端以登记链接协议。',
+        noteEn: 'Install via Software Center or apt. Then open the Lawyer app once so the link protocol gets registered.' },
+      { os: 'lawyer-harmony', glyph: 'harmony', nameZh: '鸿蒙版', nameEn: 'HarmonyOS', archZh: '鸿蒙 HarmonyOS 5.0+ · 手机 / 平板 / 2in1', archEn: 'HarmonyOS 5.0+ · phone / tablet / 2in1', fmt: 'AppGallery', ver: LAWYER_HARMONY_VERSION, ext: true,
+        href: APPG + 'com.deepwhale.lawyer' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '华为应用市场内搜索「律师智能案件管理工作台」即可安装（即深鲸律师端）；已通过华为审核、正式上架。鸿蒙原生版，案件、文书与证据都保存在本机。',
+        noteEn: 'Search "律师智能案件管理工作台" (DeepWhale Lawyer) in Huawei AppGallery. Native HarmonyOS build; cases, documents and evidence stay on device.' }
+    ] },
+    { id: 'dl-legalcorp', img: 'assets/legalcorp-icon.png', ico: 'brief', duo: true, nameZh: '企业法务工作台', nameEn: 'DeepWhale Legal Corp', ver: LEGALCORP_VERSION,
+      subZh: '面向企业法务全流程 · 鸿蒙原生版', subEn: 'In-house legal workflow · native HarmonyOS',
+      items: [
+      { os: 'corp-harmony', glyph: 'harmony', nameZh: '鸿蒙版', nameEn: 'HarmonyOS edition', archZh: '鸿蒙 HarmonyOS 5.0+ · 手机 / 平板 / 2in1', archEn: 'HarmonyOS 5.0+ · phone / tablet / 2in1', fmt: 'AppGallery', ver: LEGALCORP_VERSION, ext: true,
+        href: APPG + 'com.deepwhale.legalcorp' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '华为应用市场内搜索「企业法务工作台」即可安装；已通过华为审核、正式上架。鸿蒙原生版，合同、审批与证照数据都保存在本机。',
+        noteEn: 'Search "企业法务工作台" in Huawei AppGallery. Native HarmonyOS build; contracts, approvals and licence data stay on device.' }
+    ] },
+    { id: 'dl-evidence', img: 'assets/evidence-icon.png', ico: 'shield', duo: true, nameZh: '电子证据工作台', nameEn: 'Evidence Workbench', ver: EVIDENCE_VERSION,
+      subZh: '端侧取证与完整性固化 · 完全免费', subEn: 'On-device evidence capture and integrity sealing · free',
+      items: [
+      { os: 'evidence-harmony', glyph: 'harmony', nameZh: '鸿蒙版', nameEn: 'HarmonyOS edition', archZh: '鸿蒙 HarmonyOS 5.0+ · 手机 / 平板 / 2in1', archEn: 'HarmonyOS 5.0+ · phone / tablet / 2in1', fmt: 'AppGallery', ver: EVIDENCE_VERSION, ext: true,
+        href: APPG + 'com.deepwhale.evidence' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '华为应用市场内搜索「电子证据工作台」即可安装；已通过华为审核、正式上架。完全免费、无广告；证据与文件都保存在本机。',
+        noteEn: 'Search "电子证据工作台" in Huawei AppGallery. Native HarmonyOS build; completely free, no ads, evidence and files stay on device.' }
+    ] },
+    { id: 'dl-yingshi', img: 'assets/yingshi-icon.png', ico: 'image', duo: true, nameZh: '映视投屏', nameEn: 'YingShi Screen Cast', ver: YINGSHI_VERSION,
+      subZh: '鸿蒙原生投屏 · 已接入小艺智能体', subEn: 'HarmonyOS native screen cast · works with Celia',
+      items: [
+      { os: 'yingshi-harmony', glyph: 'harmony', nameZh: '鸿蒙版', nameEn: 'HarmonyOS edition', archZh: '鸿蒙 HarmonyOS 5.0+', archEn: 'HarmonyOS 5.0+', fmt: 'AppGallery', ver: YINGSHI_VERSION, ext: true,
+        href: APPG + 'com.zhitou.cast' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '图文、音乐、视频一键投到电视，华为智慧屏系统级低延迟镜像。新版接入小艺智能体：对小艺说「把照片投到电视」「放首歌到电视」，跟着指引点快捷指令，直达对应页面。零广告、零会员、零数据上传。',
+        noteEn: 'Cast photos, music and video to your TV with system-level low-latency mirroring on Huawei Vision. The new release works with Celia: say "cast photos to the TV" or "play a song on the TV", follow its guidance and tap the shortcut to jump straight to the right screen. Zero ads, zero subscription, zero data upload.' }
+    ] },
+    { id: 'dl-desensitize', img: 'assets/desensitize-icon.png', ico: 'lock', duo: true, nameZh: '文书敏感信息脱敏工具', nameEn: 'Legal Doc Desensitizer', ver: DESENSITIZE_VERSION,
+      subZh: '法律文书本地脱敏 · 保护当事人隐私', subEn: 'Local desensitizing for legal documents',
+      items: [
+      { os: 'desensitize-harmony', glyph: 'harmony', nameZh: '鸿蒙版', nameEn: 'HarmonyOS edition', archZh: '鸿蒙 HarmonyOS 5.0+', archEn: 'HarmonyOS 5.0+', fmt: 'AppGallery', ver: DESENSITIZE_VERSION, ext: true,
+        href: APPG + 'com.legaltools.desensitization' + SHARE, btnZh: '去应用市场', btnEn: 'AppGallery',
+        noteZh: '针对法律文书中的姓名、身份证号、手机号、案号等敏感信息做本地脱敏处理：23 类敏感信息端侧识别，支持批量处理，不申请联网权限，当事人隐私不出本机。',
+        noteEn: 'Desensitize names, ID numbers, phone numbers and case numbers in legal documents locally: 23 categories detected on device, batch processing, and no network permission requested, so client data never leaves the device.' }
+    ] },
+    { id: 'dl-suite', imgs: ['assets/icon.png', 'assets/lawyer-icon.png'], cols: 'c4', nameZh: '深鲸套装（桌面 + 律师端）', nameEn: 'DeepWhale Suite (Desktop + Lawyer)', ver: 'v' + SUITE_VER, licZh: '商业授权', licEn: 'Licensed',
+      subZh: '一个压缩包下齐桌面端与律师端 · 只给需要律师功能的用户', subEn: 'Desktop + Lawyer in one archive · for legal users',
+      items: [
+      { os: 'suite-win', you: 'win', glyph: 'win', nameZh: 'Windows x64', nameEn: 'Windows x64', archZh: 'Windows 10 / 11', archEn: 'Windows 10 / 11', fmt: 'ZIP',
+        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-Windows-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        noteZh: '包内含：深鲸桌面安装包 + 深鲸律师端安装包 + 安装说明。两个都装完后，先打开一次律师端完成激活，再在深鲸桌面里新建会话选择「法律模式」，律师端就会自动弹出。',
+        noteEn: 'Contains both installers plus a readme. After installing both, open the Lawyer app once to activate it; then pick Legal Mode for a new session in DeepWhale Desktop and it opens automatically.' },
+      { os: 'suite-mac-arm', you: 'mac-arm', glyph: 'mac', nameZh: 'macOS（Apple 芯片）', nameEn: 'macOS (Apple Silicon)', archZh: 'M1 及更新', archEn: 'M1 and later', fmt: 'ZIP',
+        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-macOS-arm64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        noteZh: '包内含：桌面端 zip + 律师端 zip + 安装说明。把两个 App 都拖进「应用程序」后打开律师端激活即可（macOS 拖进「应用程序」时协议自动登记）。',
+        noteEn: 'Contains the Desktop zip, the Lawyer zip and a readme. Drag both apps into Applications, then open the Lawyer app to activate (macOS registers the protocol on install).' },
+      { os: 'suite-mac-x64', you: 'mac-x64', glyph: 'mac', nameZh: 'macOS（Intel）', nameEn: 'macOS (Intel)', archZh: 'Intel 芯片', archEn: 'Intel x64', fmt: 'ZIP',
+        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-macOS-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        noteZh: '适用于 Intel 芯片的 Mac，步骤同上：把两个 App 都拖进「应用程序」后打开律师端激活即可。',
+        noteEn: 'For Intel-based Macs, same steps: drag both apps into Applications, then open the Lawyer app to activate.' },
+      { os: 'suite-linux', you: 'linux-appimage', glyph: 'linux', nameZh: 'Linux x64', nameEn: 'Linux x64', archZh: '通用', archEn: 'Universal', fmt: 'ZIP',
+        href: GH + '/' + SUITE_TAG + '/DeepWhale-Suite-' + SUITE_VER + '-Linux-x64.zip', btnZh: '下载套装', btnEn: 'Download Suite',
+        noteZh: '包内含：桌面端 AppImage + 律师端 AppImage + 安装说明。两个都加执行权限，先运行一次律师端登记协议，再运行桌面端。',
+        noteEn: 'Contains both AppImages plus a readme. chmod +x both, run the Lawyer one once to register the protocol, then run Desktop.' }
+    ] }
+  ];
+
+  /* 手机连上电脑的三步，放在 Mobile 组里 */
+  var STEPS = [
+    { zh: '电脑打开深鲸桌面，进入「手机连接」→「开启手机访问」。', en: 'On your computer, open DeepWhale Desktop and go to Mobile connection, then enable mobile access.' },
+    { zh: '面板会显示二维码和 6 位配对码（一次性，5 分钟有效）。', en: 'The panel shows a QR code and a 6-digit pair code (one-time, valid for 5 minutes).' },
+    { zh: '手机扫二维码，或填地址 + 配对码；进入会话列表即连接成功。', en: 'Scan the QR code or enter the address and pair code; you are connected once the session list appears.' }
+  ];
+
+  /* ===== 按访问者的系统推荐 ===== */
+  function appleSilicon() {
+    try {
+      var gl = document.createElement('canvas').getContext('webgl');
+      var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      var r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      if (!r) return true;                      /* 读不到显卡信息时按主流的 Apple 芯片算 */
+      return /Apple/i.test(r) && !/Intel/i.test(r);
+    } catch (e) { return true; }
+  }
+  function detectOS() {
+    var ua = navigator.userAgent || '';
+    if (/OpenHarmony|ArkWeb/i.test(ua)) return 'harmony';          /* 鸿蒙 NEXT 的 UA 里没有 Android */
+    if (/Android|HarmonyOS/i.test(ua)) return 'android';          /* 含鸿蒙 4.x */
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    if (/Mac/i.test(ua)) {                                             /* iPad 的 UA 伪装成 Mac，靠触控点数区分 */
+      return (navigator.maxTouchPoints || 0) > 1 ? 'ios' : (appleSilicon() ? 'mac-arm' : 'mac-x64');
+    }
+    if (/Windows/i.test(ua)) return 'win';
+    if (/Linux|X11/i.test(ua)) return 'linux-appimage';
+    return '';
+  }
+  var YOU = detectOS();
+  function isYou(it) { return !!it.you && it.you === YOU; }
+  function byId(id) { for (var i = 0; i < DOWNLOADS.length; i++) if (DOWNLOADS[i].id === id) return DOWNLOADS[i]; return null; }
+
+  function label(g, it) {
+    return esc(t(it.ext ? '打开' : '下载', it.ext ? 'Open' : 'Download') + ' ' + t(g.nameZh, g.nameEn) + ' ' + t(it.nameZh, it.nameEn) + (it.ext ? '' : ' ' + it.fmt));
+  }
+  function link(it, g, cls) {
+    return '<a class="btn ' + (cls || '') + '" aria-label="' + label(g, it) + '" href="' + esc(it.href) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + '>' +
+      esc(t(it.btnZh, it.btnEn)) + (it.ext ? I.ext : '') + '</a>';
+  }
+  function duoImg(srcs) { return srcs.map(function (s) { return '<img src="' + s + '" alt="">'; }).join(''); }
+  function grpIco(g) {
+    /* 有真实图标就让它填满格子（图标自带圆角和底色）；套装没有自己的图标，
+       它是桌面 + 律师端的合体，就叠放这两个真实图标；什么都没有的才画线条图标 */
+    if (g.imgs) return '<span class="grp-ico duo-ico">' + duoImg(g.imgs) + '</span>';
+    return '<span class="grp-ico' + (g.img ? ' has-img' : '') + '">' + (g.img ? '<img src="' + g.img + '" alt="" width="52" height="52">' : pic(g.ico, 26)) + '</span>';
+  }
+  function tile(it, g) {
+    var you = isYou(it);
+    return '<li class="tile reveal' + (you ? ' you' : '') + '">' +
+      (you ? '<span class="tag-you">' + esc(t('你的平台', 'Yours')) + '</span>' : '') +
+      '<div class="tile-top"><span class="os-ico">' + (BM[it.glyph] ? osMark(it.glyph) : pic(it.glyph)) + '</span><div><h4>' + esc(t(it.nameZh, it.nameEn)) + '</h4>' +
+      (it.archZh ? '<p>' + esc(t(it.archZh, it.archEn)) + '</p>' : '') + '</div></div>' +
+      '<div class="tile-act">' + link(it, g, 'btn-sm' + (you && g.id === 'dl-desktop' ? ' btn-pri' : '')) +
+      (it.ver ? '<span class="chip chip-ver">' + esc(it.ver) + '</span>' : '') + '</div>' +
+      (it.noteZh ? '<details class="note"><summary>' + esc(t('安装说明', 'Install notes')) + '</summary><div><p>' + t(it.noteZh, it.noteEn) + '</p></div></details>' : '') +
+      '</li>';
+  }
+  /* 宽卡里的下载框：系统标志、名称与平台、按钮排在同一行；两个框同在一个网格行，天然等宽等高 */
+  function pairBox(it, g) {
+    var you = isYou(it);
+    return '<div class="pair-box' + (you ? ' you' : '') + '">' + (you ? '<span class="tag-you">' + esc(t('你的平台', 'Yours')) + '</span>' : '') +
+      '<span class="os-ico">' + (BM[it.glyph] ? osMark(it.glyph) : pic(it.glyph)) + '</span>' +
+      '<div class="pair-t"><b>' + esc(t(it.nameZh, it.nameEn)) + '</b><span>' + esc(t(it.archZh, it.archEn)) +
+      (it.ver ? ' · ' + esc(it.ver) : '') + (it.fmt !== 'AppGallery' ? ' · ' + esc(it.fmt) : '') + '</span>' +
+      (it.hintZh ? '<em>' + esc(t(it.hintZh, it.hintEn)) + '</em>' : '') + '</div>' +
+      link(it, g, 'btn-sm') + '</div>';
+  }
+  function prodBody(g, extra) {
+    return grpIco(g) + '<div class="prod-body"><div class="head"><h3 id="' + g.id + '-h">' + esc(t(g.nameZh, g.nameEn)) + '</h3><span class="chip chip-ver">' + esc(g.ver) + '</span></div>' +
+      '<p class="sub">' + esc(t(g.subZh, g.subEn)) + '</p>' + (extra || '') + '</div>';
+  }
+  function renderSheet() {
+    var el = document.getElementById('sheet');
+    if (!el) return;
+    var out = [], duo = [];
+    DOWNLOADS.forEach(function (g) {
+      if (g.wide) {
+        out.push('<section class="grp reveal" id="' + g.id + '" aria-labelledby="' + g.id + '-h"><article class="prodcard wide">' +
+          prodBody(g, '<p class="desc">' + esc(t(g.descZh || g.items[0].noteZh, g.descEn || g.items[0].noteEn)) + '</p>') +
+          '<div class="pair">' + g.items.map(function (it) { return pairBox(it, g); }).join('') + '</div></article></section>');
+        return;
+      }
+      if (g.duo) {
+        var it = g.items[0];
+        duo.push('<section class="prodcard reveal" id="' + g.id + '" aria-labelledby="' + g.id + '-h">' +
+          prodBody(g, '<p class="desc">' + esc(t(it.noteZh, it.noteEn)) + '</p><p class="sub arch">' + esc(t(it.nameZh, it.nameEn)) + ' · ' + esc(t(it.archZh, it.archEn)) + '</p>') +
+          '<div class="prod-acts">' + link(it, g, 'btn-sm') + '</div></section>');
+        return;
+      }
+      if (duo.length) { out.push('<div class="duo">' + duo.join('') + '</div>'); duo = []; }
+      out.push('<section class="grp reveal" id="' + g.id + '" aria-labelledby="' + g.id + '-h"><header class="grp-h">' + grpIco(g) +
+        '<div class="grp-t"><h3 id="' + g.id + '-h">' + esc(t(g.nameZh, g.nameEn)) + '</h3><p>' + esc(t(g.subZh, g.subEn)) + '</p></div>' +
+        '<div class="grp-meta"><span class="chip chip-ver">' + esc(g.ver) + '</span>' + (g.licZh ? '<span class="chip">' + esc(t(g.licZh, g.licEn)) + '</span>' : '') + '</div></header>' +
+        '<ul class="tiles ' + g.cols + '">' + g.items.map(function (it) { return tile(it, g); }).join('') +
+        (g.steps ? '<li class="steps"><section aria-labelledby="steps-h"><h4 id="steps-h">' + esc(t('三步连上电脑', 'Three steps to your computer')) + '</h4><ol>' +
+          STEPS.map(function (s) { return '<li>' + esc(t(s.zh, s.en)) + '</li>'; }).join('') + '</ol></section></li>' : '') +
+        '</ul></section>');
+    });
+    if (duo.length) out.push('<div class="duo">' + duo.join('') + '</div>');
+    el.innerHTML = out.join('');
+  }
+
+  /* ===== 首屏：支持的平台 + 该下的包 ===== */
+  var PLATS = [['mac', 'macOS', 'macOS'], ['win', 'Windows', 'Windows'], ['linux', 'Linux', 'Linux'], ['android', 'Android', 'Android'], ['harmony', '鸿蒙', 'HarmonyOS']];
+  function renderPlats() {
+    var el = document.getElementById('plats');
+    if (el) el.innerHTML = PLATS.map(function (p) { return '<li>' + osMark(p[0], p[0] === 'harmony' ? 22 : 20) + '<span>' + esc(t(p[1], p[2])) + '</span></li>'; }).join('');
+  }
+  function renderPick() {
+    var el = document.getElementById('pick');
+    if (!el) return;
+    var g = byId('dl-desktop'), it = null;
+    g.items.forEach(function (x) { if (isYou(x)) it = x; });
+    if (!it) { g = byId('dl-mobile'); g.items.forEach(function (x) { if (isYou(x)) it = x; }); }
+    if (!it) {
+      el.innerHTML = '<p class="pick-line">' + esc(t('按你的系统选一个安装包', 'Pick the build for your system')) + '</p>' +
+        '<div class="cta"><a class="btn btn-pri" href="#download">' + I.down + esc(t('查看全部下载', 'See all downloads')) + '</a></div>';
+      return;
+    }
+    el.innerHTML = '<p class="pick-line">' + esc(t('检测到你的平台', 'Detected platform')) + '</p>' +
+      '<div class="cta"><a class="btn btn-pri" aria-label="' + label(g, it) + '" href="' + esc(it.href) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + '>' +
+      (it.ext ? I.ext : I.down) + esc(t(it.btnZh, it.btnEn)) + '</a></div>';
+  }
+
+    /* ===== 产品家族、核心特性、DSH 插件、生态、常见问题：沿用 org 原有内容 ===== */
+  var PRODUCTS = [
+    { img: 'assets/icon.png', nameZh: '深鲸桌面', nameEn: 'DeepWhale Desktop', tagZh: '免费 · 开源', tagEn: 'Free · Open source',
+      descZh: '把 DeepSeek Harness 装进原生窗口的跨平台桌面壳：背景皮肤、桌面宠物、用量面板，一键管理你的 DSH。装完即用，免注册。',
+      descEn: 'A cross-platform desktop shell wrapping DeepSeek Harness: background skins, desktop pet, usage panel, one-click DSH management. Ready after install, no sign-up.',
+      plats: 'macOS · Windows · Linux', href: '#dl-desktop' },
+    { img: 'assets/mobile-icon.png', nameZh: '深鲸 Mobile', nameEn: 'DeepWhale Mobile', tagZh: '免费 · 开源', tagEn: 'Free · Open source',
+      descZh: '手机上的 DSH：会话、图片附件、模型与强度、权限预设、停止与排队、轨迹、定时任务。局域网扫码配对即连，外出走自建中继；安卓与鸿蒙 5.0+ 原生版都已上架。',
+      descEn: 'DSH in your pocket: sessions, image attachments, model and effort, permission presets, stop and queue, trace and scheduled tasks. Pair by QR over LAN, relay when outside; both the Android app and the HarmonyOS 5.0+ native app are live.',
+      plats: 'Android · 鸿蒙 HarmonyOS 5.0+', platsEn: 'Android · HarmonyOS 5.0+', href: '#dl-mobile' },
+    { img: 'assets/lawyer-icon.png', nameZh: '深鲸律师端', nameEn: 'DeepWhale Lawyer', tagZh: '商业授权 · 60 天免费试用', tagEn: 'Licensed · 60-day free trial',
+      descZh: '为律师打造的 AI 法律工作台：案件、文书、证据、日历与授权签批。与深鲸桌面互融共联——在桌面端新建会话时选「法律模式」，律师端会自动弹出。',
+      descEn: 'An AI legal workbench for lawyers: cases, documents, evidence, calendar and approval signing. It works hand in hand with Desktop: pick Legal Mode for a new session and the Lawyer app opens.',
+      plats: 'Windows · macOS · Linux · 鸿蒙', platsEn: 'Windows · macOS · Linux · HarmonyOS', href: '#dl-lawyer' },
+    { img: 'assets/connect-icon.png', nameZh: '深鲸互联', nameEn: 'DeepWhale Connect', tagZh: '新上架', tagEn: 'New',
+      descZh: '鸿蒙手机与 Windows 电脑在同一 Wi-Fi 下扫码直连：互传文件、发送文字、把手机画面投到电脑。配对一次自动连回，不用账号，内容只在两台设备之间走局域网。',
+      descEn: 'Pair a HarmonyOS phone with a Windows PC over the same Wi-Fi by QR: send files and text, cast the phone screen to the PC. Paired once, reconnects automatically; no account, everything stays between your two devices.',
+      plats: '鸿蒙 HarmonyOS 5.0+ · Windows', platsEn: 'HarmonyOS 5.0+ · Windows', href: '#dl-connect' },
+    { img: 'assets/legalcorp-icon.png', nameZh: '企业法务工作台', nameEn: 'DeepWhale Legal Corp', tagZh: '鸿蒙原生 · 已上架', tagEn: 'HarmonyOS native · Live',
+      descZh: '面向企业法务的本地化工作台：合同全生命周期、审批流转、证照与资质台账、合规事项跟踪。业务数据保存在本机，AI 只做起草与审阅，直连你自备的 API Key。',
+      descEn: 'A local workbench for in-house legal teams: the full contract lifecycle, approval flows, licence and credential registers, compliance tracking. Business data stays on the device; AI only drafts and reviews, using your own API key.',
+      plats: '鸿蒙 HarmonyOS 5.0+ · 手机 / 平板 / 2in1', platsEn: 'HarmonyOS 5.0+ · phone / tablet / 2-in-1', href: '#dl-legalcorp' },
+    { img: 'assets/evidence-icon.png', nameZh: '电子证据工作台', nameEn: 'Evidence Workbench', tagZh: '完全免费 · 无广告', tagEn: 'Free · No ads',
+      descZh: '端侧取证工具：取证采集 → 完整性固化（SM3 + SHA-256 双哈希、只读封存）→ 存证对接 → 质证与证据目录草稿。零权限，数据不出本机。',
+      descEn: 'An on-device evidence tool: capture, integrity hardening (SM3 + SHA-256 dual hash, read-only sealing), attestation hand-off, cross-examination and evidence catalog drafts. Zero permissions; data never leaves the device.',
+      plats: '鸿蒙 HarmonyOS 5.0+ · 手机 / 平板 / 2in1', platsEn: 'HarmonyOS 5.0+ · phone / tablet / 2-in-1', href: '#dl-evidence' },
+    { imgs: ['assets/icon.png', 'assets/lawyer-icon.png'], nameZh: '深鲸套装', nameEn: 'DeepWhale Suite', tagZh: '桌面 + 律师端', tagEn: 'Desktop + Lawyer',
+      descZh: '一个压缩包下齐深鲸桌面与深鲸律师端，只给需要律师功能的用户。两个都装完后，先打开一次律师端完成激活。',
+      descEn: 'Desktop and Lawyer in one download, for users who need the legal features. After installing both, open the Lawyer app once to activate.',
+      plats: 'Windows · macOS · Linux', href: '#dl-suite' }
+  ];
+  var FEATURES = [
+    { ico: 'desktop', nameZh: '原生窗口', nameEn: 'Native window', descZh: '一键拉起或复用本机 DSH 服务，已内置完整运行环境，装完即用；退出时干净回收进程树，关窗口最小化到托盘。', descEn: 'Launch or reuse your local DSH service with the full runtime built in, ready after install; clean process-tree teardown on exit, close-to-tray.' },
+    { ico: 'image', nameZh: '背景皮肤', nameEn: 'Background skins', descZh: '任意图片覆盖整个界面，深浅色模式都生效，可见度可调。', descEn: 'Any image covers the whole UI, works in light and dark mode, adjustable opacity.' },
+    { ico: 'paw', nameZh: '桌面宠物', nameEn: 'Desktop pet', descZh: '帧动画精灵图宠物：走路、跑步、工作、挥手、跳跃，十二生肖系列已上架，支持自制宠物。', descEn: 'Sprite-animated pet: walking, running, working, waving, jumping; a Chinese zodiac series is out, and you can bring your own.' },
+    { ico: 'gauge', nameZh: '用量与额度', nameEn: 'Usage and quota', descZh: '余额、赠送、充值、今日请求与 tokens，绿色进度条与低余额提醒。', descEn: 'Balance, gift, top-up, requests and tokens with a progress bar and low-balance alerts.' },
+    { ico: 'key', nameZh: 'API Key 安全', nameEn: 'API key safety', descZh: '系统钥匙串加密存储，不落明文、不上传。', descEn: 'Encrypted with the OS keychain on your machine. No plain text, never uploaded.' },
+    { ico: 'phone', nameZh: '深鲸 Mobile', nameEn: 'DeepWhale Mobile', descZh: '手机上的 DSH 完全体：会话、图片附件、权限预设、停止与排队、轨迹与定时任务。桌面端「手机连接」扫码即连，安卓与鸿蒙可同时在线。', descEn: 'The full DSH on your phone: sessions, image attachments, permission presets, stop and queue, trace and scheduled tasks. Pair from Desktop over QR; Android and HarmonyOS can be online together.' }
+  ];
+  /* 更新日志里新增、但上面六张卡片放不下的功能，单独列一行 */
+  var FEAT_EXTRA = [
+    { nameZh: '网页搜索', nameEn: 'Web search' },
+    { nameZh: '插件安装与首次启动的插件指南', nameEn: 'Plugin install with a first-launch guide' },
+    { nameZh: '随包内置的「深鲸记忆」，跨会话记忆开箱可用', nameEn: 'Bundled DeepWhale Memory for cross-session recall' },
+    { nameZh: '旧版 Office 文件直接预览', nameEn: 'Direct preview of legacy Office files' },
+    { nameZh: '手机连接支持自定义远程入口', nameEn: 'Custom remote entry for phone connections' }
+  ];
+  var PLUGINS = [
+    { ico: 'shield', n: 15, nameZh: '国内合规', nameEn: 'China compliance', descZh: '等保对照、日志留存、个人信息权利、算法备案、数据出境、国密合规、AI 内容标识、上架预检。', descEn: 'MLPS checks, log retention, personal information rights, algorithm filing, data export, SM compliance, AI content labeling, pre-launch checks.' },
+    { ico: 'bot', n: 6, nameZh: 'AI 与 Agent 治理', nameEn: 'AI and agent governance', descZh: 'Agent 权限、MCP 安全、可疑指令拦截、输出可信、外部内容信任。', descEn: 'Agent scopes, MCP security, suspicious command blocking, output trust, external content trust.' },
+    { ico: 'lock', n: 5, nameZh: '数据与凭据', nameEn: 'Data and credentials', descZh: '数据分类分级、密钥扫描与轮换、数据留存、配置审计。', descEn: 'Data classification, secret scanning and rotation, data retention, configuration audit.' },
+    { ico: 'link', n: 6, nameZh: '供应链与构建', nameEn: 'Supply chain and build', descZh: '开源许可、依赖投毒、CI 安全、工具审查、物料清单、发布自检。', descEn: 'Open-source licences, dependency poisoning, CI security, tool vetting, SBOM, release self-check.' },
+    { ico: 'bell', n: 3, nameZh: '权限与应急', nameEn: 'Access and incident response', descZh: '最小权限、告警外发、应急证据包。', descEn: 'Least privilege, alert relay, incident evidence package.' },
+    { ico: 'brief', n: 4, nameZh: '行业专项', nameEn: 'Industry checks', descZh: '医疗、教育、金融行业专项检查，地方数据条例检查。', descEn: 'Dedicated checks for healthcare, education and finance, plus local data regulations.' },
+    { ico: 'wrench', n: 4, nameZh: '编排与交付', nameEn: 'Orchestration and delivery', descZh: '一键体检、改前改后复核、合规可交付文档、整改建议。', descEn: 'One-click check-up, before-and-after review, deliverable compliance documents, remediation advice.' },
+    { ico: 'scale', n: 8, nameZh: '法律专区', nameEn: 'Legal zone', licZh: '部分专有', licEn: 'Partly proprietary', descZh: '深鲸法律台、合同体检、引用核验、证据清单体检、诉讼期限计算、诉讼可视化、损害赔偿。', descEn: 'DeepWhale Legal Desk, contract check-up, citation verification, evidence list check-up, litigation deadline calculator, litigation visuals, damages.' },
+    { ico: 'image', n: 8, nameZh: '文档与交付', nameEn: 'Documents and delivery', licZh: '免费可用', licEn: 'Free to use', descZh: '深鲸画布、深鲸工序、记忆体检、生态雷达、QQ 桥接、中文排版、产物归档。', descEn: 'DeepWhale Canvas, design line, memory check-up, ecosystem radar, QQ bridge, document formatting, artifact archive.' }
+  ];
+  var HARMONY_LIVE = [
+    { img: 'assets/yingshi-icon.png', nameZh: '映视投屏 · 鸿蒙投屏工具', nameEn: 'YingShi Screen Cast', plats: '鸿蒙 HarmonyOS 5.0+', platsEn: 'HarmonyOS 5.0+', ver: YINGSHI_VERSION,
+      descZh: '自研的鸿蒙原生投屏应用：图文、音乐、视频一键投到电视，华为智慧屏系统级低延迟镜像。新版接入小艺智能体：对小艺说「把照片投到电视」「放首歌到电视」，它会给出操作指引，点快捷指令直达对应页面。零广告、零会员、零数据上传。',
+      descEn: 'Self-developed HarmonyOS native casting app: photos, music and video to your TV with system-level low-latency mirroring on Huawei Vision. The new release works with Celia: say "cast photos to the TV" or "play a song on the TV", follow its guidance and tap the shortcut to jump straight to the right screen. Zero ads, zero subscription, zero data upload.',
+      links: [{ zh: '华为应用市场下载', en: 'Get it on AppGallery', href: 'https://appgallery.huawei.com/app/detail?id=com.zhitou.cast&channelId=SHARE&source=appshare' }] },
+    { img: 'assets/desensitize-icon.png', nameZh: '文书敏感信息脱敏工具', nameEn: 'Legal Doc Desensitizer', plats: '鸿蒙 HarmonyOS 5.0+', platsEn: 'HarmonyOS 5.0+', ver: DESENSITIZE_VERSION,
+      descZh: '针对法律文书中的姓名、身份证号、手机号、案号等敏感信息做本地脱敏处理：23 类敏感信息端侧识别，支持批量处理，不申请联网权限。',
+      descEn: 'Desensitize names, ID numbers, phone numbers and case numbers in legal documents locally: 23 categories detected on device, batch processing, no network permission requested.',
+      links: [{ zh: '华为应用市场下载', en: 'Get it on AppGallery', href: 'https://appgallery.huawei.com/app/detail?id=com.legaltools.desensitization&channelId=SHARE&source=appshare' },
+              { zh: '了解更多', en: 'Learn more', href: 'https://deepwhale.org.cn/desensitize.html' }] }
+  ];
+  var HARMONY_SOON = [
+    { img: 'assets/quicksign-icon.png', nameZh: '速签 · 鸿蒙电子签名', nameEn: 'SuQian · HarmonyOS e-Signature', statusZh: '未上架', statusEn: 'Not yet released', plats: '鸿蒙 HarmonyOS（手机 / 平板）', platsEn: 'HarmonyOS (phone / tablet)',
+      descZh: '纯端侧的鸿蒙电子签名应用：导入、定位、签名、合成、存证、导出全流程在本机完成，文书与当事人信息不上传（仅申请可信时间戳时上传文件哈希），面向律师、法务与机构的文件签署场景。',
+      descEn: 'A fully on-device HarmonyOS e-signature app: import, place, sign, merge, seal and export all happen locally, and documents or client data are never uploaded; only a file hash leaves the device when a trusted timestamp is requested. Built for lawyers, in-house counsel and institutions.' },
+    { img: 'assets/zhijian-icon.png', nameZh: '知健 · 智能保健品推荐助手', nameEn: 'ZhiJian · Supplement Advisor', statusZh: '未上架', statusEn: 'Not yet released', plats: '鸿蒙 HarmonyOS', platsEn: 'HarmonyOS',
+      descZh: '面向普通家庭的保健品助手：填一份体质问卷，给出体质结论与适配的保健品清单，可逐款查看成分、对比差异、分享经验，内置百余款产品资料。',
+      descEn: 'A supplement advisor for families: answer a constitution questionnaire to get a body-type conclusion and a matching supplement list, then inspect ingredients, compare products and share notes, backed by a built-in catalogue of 100+ products.' },
+    { img: 'assets/steno-icon.png', nameZh: '深鲸 · 速记', nameEn: 'DeepWhale · Steno', statusZh: '未上架', statusEn: 'Not yet released', plats: '鸿蒙 HarmonyOS（手机 / 平板 / 2in1）', platsEn: 'HarmonyOS (phone / tablet / 2-in-1)',
+      descZh: '端侧语音记录终端：录音与转写全部在本机完成，工程未申请联网权限，记录物理上不出设备；带法律术语纠错、分段管理与删除留痕，面向访谈、会议与现场记录。',
+      descEn: 'An on-device speech-to-text recorder: capture and transcription happen entirely on the device, the app requests no network permission at all, and records can never leave it. Legal terminology correction, segment management and deletion audit trails, for interviews, meetings and fieldwork.' },
+    { img: 'assets/xiying-icon.png', nameZh: '喜映 · 宴会大屏排播导播台', nameEn: 'XiYing · Banquet Screen Cue Console', statusZh: '未上架', statusEn: 'Not yet released', plats: '鸿蒙 HarmonyOS', platsEn: 'HarmonyOS',
+      descZh: '宴会大屏的排播导播台：排播编排、大字遥控、防错锁与紧急停。',
+      descEn: 'A cue console for banquet screens: playlist scheduling, large-type remote control, a mistake-proof lock and an emergency stop.' }
+  ];
+  var LEGAL = [
+    { ico: 'brief', nameZh: '企业版 · AI 操作审计套件', nameEn: 'Enterprise · AI Operation Audit Suite', plats: '深鲸桌面 · DSH 插件', platsEn: 'DeepWhale Desktop · DSH plugin', statusZh: '商业授权 · 14 天试用', statusEn: 'Licensed · 14-day trial',
+      descZh: 'AI 替人操作，企业要的是能交代：审批台账、决策复盘、审计报告、定时复盘。装完即用，按席位年费授权，授权 key 放在本机。',
+      descEn: 'When AI acts for people, a company needs accountability: approval ledgers, decision replay, audit reports and scheduled reviews. Ready after install; per-seat annual licence with the key kept on your machine.',
+      links: [{ zh: '了解企业版', en: 'Explore the enterprise edition', href: 'https://deepwhale.org.cn/enterprise.html' }] },
+    { ico: 'scale', nameZh: 'Legal-KB 法律知识库', nameEn: 'Legal-KB Knowledge Base', plats: 'Obsidian · Claude Code', statusZh: '开发中', statusEn: 'In development',
+      descZh: '基于 Obsidian 构建的法律专业知识库系统，整合法律法规、案例库、动态资讯，支持标签化管理和 AI 辅助检索，助力律师高效办案。',
+      descEn: 'Obsidian-based legal knowledge base integrating regulations, case law and daily news, with tag management and AI-assisted search.',
+      links: [{ zh: '关注进展', en: 'Follow progress', href: 'https://github.com/feely0208/feely0208' }] }
+  ];
+  /* 法律技能：29 个，按官网的 8 个业务分类分组；flag = 旗舰，prop = 专有，slug 对应官网的技能页 */
+  var SKILL_GROUPS = [
+    { nameZh: '检索与核验', nameEn: 'Research and verification', items: [
+      { nameZh: '引用核验', nameEn: 'Citation Check', slug: 'legal-cite-check', flag: 'flag', descZh: '把文书里每一处法条、案例引用抽出来逐条核对，输出核验表并标红', descEn: 'Extract every statute and case citation in a document, verify each one and flag the misses' },
+      { nameZh: '法律检索报告', nameEn: 'Legal Research Report', slug: 'legal-research', descZh: '按效力层级出一份可追溯的检索报告', descEn: 'A traceable research report ordered by legal hierarchy' },
+      { nameZh: '法条速查', nameEn: 'Statute Lookup', slug: 'legal-statute-lookup', descZh: '按法律名称或条号快速定位常用法条要点，离线可用', descEn: 'Find the key points of a statute by name or article number, offline' },
+      { nameZh: '案件分诊入口', nameEn: 'Case Intake', slug: 'legal-intake', descZh: '识别业务类型与紧急事项，路由到对应技能链', descEn: 'Identify the matter type and urgency, then route to the right skill chain' }] },
+    { nameZh: '诉讼文书', nameEn: 'Litigation documents', items: [
+      { nameZh: '律师函', nameEn: 'Lawyer Letter', slug: 'legal-lawyer-letter', descZh: '催告、解除、侵权警告、债权催收，附送达与留痕建议', descEn: 'Demand, termination, infringement warning and debt collection letters' },
+      { nameZh: '上诉状', nameEn: 'Appeal Petition', slug: 'legal-appeal', descZh: '读一审判决书，提炼可上诉的争点', descEn: 'Read a first-instance judgment and extract appealable issues' },
+      { nameZh: '财产保全申请', nameEn: 'Asset Preservation', slug: 'legal-preservation', descZh: '生成诉前 / 诉中财产保全申请书，附担保方案', descEn: 'Pre- or mid-litigation preservation applications with a guarantee plan' },
+      { nameZh: '强制执行申请', nameEn: 'Enforcement Application', slug: 'legal-enforcement', descZh: '生成执行申请书、财产线索表和执行策略', descEn: 'Enforcement applications, asset lead sheets and strategy' },
+      { nameZh: '起诉状撰写', nameEn: 'Complaint Drafting', slug: 'legal-complaint', descZh: '根据案件材料生成民事 / 行政起诉状，输出 Word、PDF 与思维导图', descEn: 'Civil and administrative complaints with Word, PDF and mind maps' },
+      { nameZh: '答辩状撰写', nameEn: 'Defense Statement', slug: 'legal-defense-statement', descZh: '针对起诉状逐项回应，附抗辩思路与证据建议', descEn: 'Point-by-point responses with defense strategy and evidence suggestions' },
+      { nameZh: '涉外诉讼辅助', nameEn: 'Cross-border Litigation', slug: 'legal-crossborder-litigation', descZh: '涉外因素认定、管辖分析与送达指引', descEn: 'Foreign-element analysis, jurisdiction and service guidance' }] },
+    { nameZh: '可视化与推演', nameEn: 'Visuals and simulations', items: [
+      { nameZh: '诉讼可视化', nameEn: 'Litigation Visuals', slug: 'legal-litigation-viz', prop: true, descZh: '时间轴、法律关系图、证据矩阵、争点对照，输出单文件 HTML', descEn: 'Timelines, relationship charts, evidence matrices and issue tables as a single HTML file' },
+      { nameZh: '类案争点对比表', nameEn: 'Claim Issue Chart', slug: 'legal-claim-chart', prop: true, descZh: '把 2–5 份判决按「争点 × 判决」拆成矩阵', descEn: 'Turn 2–5 judgments into an issues-by-decision matrix' },
+      { nameZh: '庭审模拟', nameEn: 'Moot Court', slug: 'legal-moot-court', prop: true, descZh: '按法官、对方、己方三个视角把一场庭预演一遍', descEn: 'Rehearse a hearing from the judge, opponent and own-side perspectives' },
+      { nameZh: '损害赔偿计算器', nameEn: 'Damages Calculator', slug: 'legal-damages-calc', prop: true, descZh: '四类请求逐项套公式，产出可手算复核的计算表', descEn: 'Apply formulas to four claim types and produce a hand-checkable sheet' }] },
+    { nameZh: '证据与阅卷', nameEn: 'Evidence and case files', items: [
+      { nameZh: '证据链时间线', nameEn: 'Evidence Chain Timeline', slug: 'legal-evidence-chain', flag: 'flag', descZh: '把聊天记录、转账、合同整理成时间线，标出待证事实、矛盾点和证据缺口', descEn: 'Turn chats, transfers and contracts into a timeline with facts to prove, contradictions and gaps' },
+      { nameZh: '证据目录', nameEn: 'Evidence Catalog', slug: 'legal-evidence-catalog', descZh: '生成法院标准证据目录：序号、名称、页数、证明目的、来源', descEn: 'Court-standard evidence catalog with number, name, pages, purpose and source' },
+      { nameZh: '质证意见', nameEn: 'Evidence Examination', slug: 'legal-evidence-examination', descZh: '围绕真实性、合法性、关联性输出质证意见书', descEn: 'Cross-examination opinions on authenticity, legality and relevance' },
+      { nameZh: '阅卷笔录', nameEn: 'Review Notes', slug: 'legal-evidence-review-notes', descZh: '梳理时间线、争议焦点、证据矛盾与代理策略', descEn: 'Timeline, disputed issues, evidence contradictions and strategy' },
+      { nameZh: '阅卷辅助', nameEn: 'Case Review Assistant', slug: 'legal-document-review', descZh: '快速分析单份证据或案卷，摘要要点、核对证据链、提示风险', descEn: 'Analyse a single piece of evidence or a case file: key points, chain checks, risks' }] },
+    { nameZh: '合同与非诉', nameEn: 'Contracts and non-contentious work', items: [
+      { nameZh: '尽职调查清单', nameEn: 'Due Diligence Checklist', slug: 'legal-due-diligence', descZh: '按交易类型生成尽调清单，附资料清单和风险分级', descEn: 'Due diligence checklists by deal type with document lists and risk ratings' },
+      { nameZh: '法律意见书', nameEn: 'Legal Opinion', slug: 'legal-opinion', descZh: '事实、依据、分析、结论、前提与保留', descEn: 'Facts, basis, analysis, conclusion, premises and reservations' },
+      { nameZh: '合同审阅', nameEn: 'Contract Review', slug: 'legal-contract-review', descZh: '四色标记合同风险，输出审阅报告与思维导图', descEn: 'Four-color risk marking with a review report and mind map' },
+      { nameZh: '合同草拟', nameEn: 'Contract Drafting', slug: 'legal-contract-drafting', descZh: '覆盖买卖、借款、租赁等 10 大类合同的起草与条款补全', descEn: 'Drafting and clause completion across 10 contract types' }] },
+    { nameZh: '家事与劳动', nameEn: 'Family and labour', items: [
+      { nameZh: '离婚协议', nameEn: 'Divorce Agreement', slug: 'legal-divorce-agreement', descZh: '子女抚养、财产分割、债务承担、探望权', descEn: 'Custody, property division, debts and visitation' },
+      { nameZh: '劳动仲裁申请', nameEn: 'Labour Arbitration', slug: 'legal-labor-arbitration', descZh: '违法解除、欠薪、加班费，生成仲裁申请书', descEn: 'Arbitration applications for wrongful termination, unpaid wages and overtime' }] },
+    { nameZh: '企业合规', nameEn: 'Corporate compliance', items: [
+      { nameZh: '用工合规体检', nameEn: 'Employment Compliance Check', slug: 'legal-compliance-check', descZh: '扫描劳动合同、员工手册，列出用工合规缺口和整改优先级', descEn: 'Scan contracts and handbooks for employment compliance gaps and priorities' },
+      { nameZh: '数据出境合规路径', nameEn: 'Data Export Path', slug: 'legal-data-export', descZh: '判断数据出境走豁免、标准合同、保护认证还是安全评估', descEn: 'Decide between exemption, standard contract, certification or security assessment' }] },
+    { nameZh: '排版与演示', nameEn: 'Formatting and presentations', items: [
+      { nameZh: '中文文书排版', nameEn: 'Chinese Doc Formatter', slug: 'chinese-doc-formatter', descZh: '按 GB/T 9704-2012 把 Markdown 排成规范的中文文书，输出 .docx / .pdf / .txt', descEn: 'Format Markdown into standard Chinese official documents as .docx / .pdf / .txt' }] }
+  ];
+  var FAQ = [
+    { qZh: '收费吗？', qEn: 'Is it paid?', aZh: '深鲸桌面与深鲸 Mobile 免费开源（MIT）：无内购、无订阅、无广告、无试用期。律师端与企业版是商业授权产品，律师端有 60 天免费试用，到期后按年授权。', aEn: 'DeepWhale Desktop and Mobile are free and open source (MIT): no purchases, subscriptions, ads or trials. The Lawyer app and the enterprise edition are licensed products; the Lawyer app comes with a 60-day free trial and is then licensed per year.' },
+    { qZh: '需要注册或登录吗？', qEn: 'Do I need an account?', aZh: '桌面与移动端不需要：装完即用，各自使用你自己的 DeepSeek API Key，数据只在你自己的设备上。律师端需要实名核验注册，并在应用内激活。', aEn: 'Not for Desktop or Mobile: install and go, each uses your own DeepSeek API key and your data stays on your own device. The Lawyer app requires real-name registration and in-app activation.' },
+    { qZh: '我的 API Key 安全吗？', qEn: 'Is my API key safe?', aZh: '由系统钥匙串（safeStorage）加密存储在本机，只在主进程使用，不落明文、不上传。', aEn: 'Encrypted with the OS keychain (safeStorage) on your machine and used only in the main process. No plain text, never uploaded.' },
+    { qZh: '首次打开提示「已损坏」或「无法验证开发者」？', qEn: 'First launch says the app is damaged or from an unidentified developer?',
+      aZh: '这是 macOS 对没有 Apple 开发者证书的应用的统一拦截，安装包本身没有问题。深鲸桌面：右键点击 App 选「打开」，再点一次「打开」即可。深鲸律师端：解压后先双击包内的「首次使用请双击我」，它会解除系统拦截并启动，再把 App 拖进「应用程序」。',
+      aEn: 'This is macOS Gatekeeper blocking apps without an Apple developer certificate; the package itself is fine. For Desktop, right-click the app, choose Open, then confirm Open once more. For Lawyer, unzip and double-click the bundled first-run helper, which clears the block and launches the app, then drag the app into Applications.' },
+    { qZh: '律师端支持哪些系统？', qEn: 'Which systems does the Lawyer app support?', aZh: 'Windows 10 / 11、macOS（Apple 芯片与 Intel）、Linux（AppImage / deb），以及鸿蒙 5.0+ 的手机、平板和 2in1。鸿蒙版在华为应用市场里的名字是「律师智能案件管理工作台」。', aEn: 'Windows 10 / 11, macOS (Apple Silicon and Intel), Linux (AppImage / deb), and HarmonyOS 5.0+ phones, tablets and 2-in-1s. On AppGallery the HarmonyOS edition is listed as Lawyer Case Workbench.' },
+    { qZh: '鸿蒙 5.0+ 的手机能装安卓 APK 吗？', qEn: 'Can a HarmonyOS 5.0+ phone install the Android APK?', aZh: '不能，鸿蒙 5.0+ 不再兼容安卓 APK。请在华为应用市场安装原生版，深鲸 Mobile 在市场里叫「鲸伴」。鸿蒙 4.x 及以下可以直接安装 APK。', aEn: 'No. HarmonyOS 5.0+ no longer runs Android APKs. Install the native edition from AppGallery, where DeepWhale Mobile is listed as 鲸伴. HarmonyOS 4.x and earlier can install the APK directly.' },
+    { qZh: '和 DeepSeek Harness 是什么关系？', qEn: 'Relation to DeepSeek Harness?', aZh: '本项目是社区产品，基于 DeepSeek Harness 构建，并非 DeepSeek 官方产品，也不代表官方立场。', aEn: 'A community product built on DeepSeek Harness, not an official DeepSeek product.' }
+  ];
+
+
+  /* ===== 特性卡片的线稿 ===== */
+  function illWindow() { return '<svg class="ill" viewBox="0 0 320 150" aria-hidden="true"><rect class="ill-box" x="24" y="14" width="272" height="118" rx="12"/>' +
+    '<path class="ill-line ill-soft" d="M24 44h272"/><circle class="ill-dot" cx="44" cy="29" r="4"/><circle class="ill-dim" cx="58" cy="29" r="4"/><circle class="ill-dim" cx="72" cy="29" r="4"/>' +
+    '<rect class="ill-fill" x="40" y="58" width="68" height="58" rx="8"/><path class="ill-line ill-soft" d="M52 74h40M52 88h28M52 102h34"/>' +
+    '<rect class="ill-line" x="124" y="58" width="86" height="24" rx="12"/><rect class="ill-fill" x="164" y="92" width="108" height="24" rx="12"/></svg>'; }
+  function illSkins() { return '<svg class="ill" viewBox="0 0 200 120" aria-hidden="true"><rect class="ill-box" x="30" y="10" width="140" height="74" rx="12"/>' +
+    '<circle class="ill-fill" cx="70" cy="38" r="9"/><path class="ill-line" d="M40 76l28-28 18 18 22-26 42 36"/>' +
+    '<path class="ill-line ill-soft" d="M40 104h120"/><path class="ill-line" d="M40 104h52"/><circle class="ill-dot" cx="92" cy="104" r="7"/></svg>'; }
+  function illPet() { return '<svg class="ill" viewBox="0 0 200 120" aria-hidden="true"><path class="ill-dash" d="M30 100c26-34 50-50 76-56s44-2 64 10"/>' +
+    '<g class="ill-line ill-thin" transform="translate(138 48) scale(3)"><ellipse cx="0" cy="3.4" rx="3.1" ry="2.5"/><circle cx="-4.2" cy="-.4" r="1.5"/><circle cx="-1.5" cy="-2.8" r="1.5"/><circle cx="1.5" cy="-2.8" r="1.5"/><circle cx="4.2" cy="-.4" r="1.5"/></g></svg>'; }
+  function illUsage() { return '<svg class="ill" viewBox="0 0 200 120" aria-hidden="true"><circle class="ill-line ill-soft" cx="62" cy="60" r="36"/>' +
+    '<path class="ill-line ill-acc" d="M62 24a36 36 0 0 1 33 22"/><circle class="ill-dot" cx="62" cy="60" r="5"/><path class="ill-bar" d="M128 92V58M146 92V34M164 92V70M182 92V48"/></svg>'; }
+  function illKey() { return '<svg class="ill" viewBox="0 0 200 120" aria-hidden="true"><path class="ill-box" d="M100 10l54 21v30c0 21-14.5 36.5-54 45-39.5-8.5-54-24-54-45V31z"/>' +
+    '<circle class="ill-line" cx="86" cy="58" r="12"/><path class="ill-line" d="M98 58h32M118 58v10M128 58v7"/></svg>'; }
+  function illMobile() { return '<svg class="ill" viewBox="0 0 320 150" aria-hidden="true"><rect class="ill-box" x="30" y="24" width="62" height="102" rx="14"/>' +
+    '<rect class="ill-fill" x="44" y="50" width="34" height="34" rx="5"/><path class="ill-line" d="M52 58h7v7h-7zM65 58h7v7h-7zM52 71h7v7h-7z"/>' +
+    '<rect class="ill-box" x="222" y="40" width="76" height="50" rx="8"/><path class="ill-line" d="M210 90h100l-10 16H220z"/>' +
+    '<path class="ill-dash" d="M104 76c32-28 76-28 108 0"/><circle class="ill-dot" cx="158" cy="61" r="4"/></svg>'; }
+  var FEAT_SPAN = ['w2', '', '', '', '', 'w3'];
+  var FEAT_ILL = [illWindow, illSkins, illPet, illUsage, illKey, illMobile];
+  var FEAT_ICO = ['monitor', 'image', 'paw', 'gauge', 'key', 'phone'];
+  function renderFeatures() {
+    var el = document.getElementById('features-grid');
+    if (!el) return;
+    el.innerHTML = FEATURES.map(function (f, n) {
+      var text = '<div><span class="feat-ico">' + pic(FEAT_ICO[n], 20) + '</span><h3>' + esc(t(f.nameZh, f.nameEn)) + '</h3><p>' + esc(t(f.descZh, f.descEn)) + '</p></div>';
+      return '<li class="feat reveal ' + FEAT_SPAN[n] + '" style="--d:' + (n % 3) * 70 + 'ms">' + text + FEAT_ILL[n]() + '</li>';
+    }).join('') +
+      '<li class="feat-extra reveal"><b>' + esc(t('还有这些', 'Also built in')) + '</b>' + FEAT_EXTRA.map(function (f) { return '<span>' + esc(t(f.nameZh, f.nameEn)) + '</span>'; }).join('') + '</li>';
+  }
+
+  /* ===== DSH 插件 ===== */
+  function renderPlugins() {
+    var el = document.getElementById('plugins-grid');
+    if (el) el.innerHTML = PLUGINS.map(function (it, n) {
+      return '<li class="plug reveal" style="--d:' + (n % 3) * 70 + 'ms"><div class="plug-top"><span class="feat-ico">' + pic(it.ico, 20) + '</span><h3>' + esc(t(it.nameZh, it.nameEn)) + '</h3></div><p>' + esc(t(it.descZh, it.descEn)) + '</p>' +
+        '<p class="plug-meta"><span class="mono">' + esc(t(it.n + ' 个插件', it.n + ' plugins')) + '</span>' + (it.licZh ? '<span class="chip">' + esc(t(it.licZh, it.licEn)) + '</span>' : '<span class="chip chip-st">' + esc(t('MIT 开源', 'MIT')) + '</span>') + '</p></li>';
+    }).join('');
+    var acts = document.getElementById('plugins-acts');
+    if (acts) acts.innerHTML = '<a class="btn" href="https://deepwhale.org.cn/plugins.html" target="_blank" rel="noopener">' + I.ext + esc(t('插件市场（可搜索 / 安装）', 'Plugin marketplace')) + '</a>' +
+      '<a class="btn" href="https://deepwhale.org.cn/guard.html" target="_blank" rel="noopener">' + I.ext + esc(t('网安守护系列', 'Cyber Guard series')) + '</a>' +
+      '<a class="btn" href="https://github.com/feely0208/dsh-plugins" target="_blank" rel="noopener">' + I.ext + esc(t('GitHub 插件索引', 'GitHub plugin index')) + '</a>';
+  }
+
+  /* ===== 产品家族 ===== */
+  function renderProducts() {
+    var el = document.getElementById('products-grid');
+    if (!el) return;
+    el.innerHTML = PRODUCTS.map(function (p, n) {
+      return '<li class="prod reveal" style="--d:' + n * 90 + 'ms">' + (p.imgs ? '<span class="prod-ico duo-ico">' + duoImg(p.imgs) + '</span>' : '<span class="prod-ico' + (p.img ? ' has-img' : '') + '">' + (p.img ? '<img src="' + p.img + '" alt="" width="72" height="72">' : pic(p.ico, 36)) + '</span>') +
+        '<p class="tag">' + esc(t(p.tagZh, p.tagEn)) + '</p><h3>' + esc(t(p.nameZh, p.nameEn)) + '</h3><p>' + esc(t(p.descZh, p.descEn)) + '</p>' +
+        '<p class="plats">' + esc(t(p.plats, p.platsEn || p.plats)) + '</p><p class="cta"><a class="btn" href="' + p.href + '">' + I.down + esc(t('去下载', 'Download')) + '</a></p></li>';
+    }).join('') +
+      '<li class="prod-more reveal"><span>' + esc(t('深鲸生态持续扩展，更多产品正在路上。欢迎关注，一起见证。', 'The DeepWhale ecosystem keeps growing. More products are on the way.')) + '</span>' +
+      '<a class="btn" href="https://github.com/feely0208/deepwhale-desktop" target="_blank" rel="noopener">' + esc(t('关注 GitHub', 'Follow on GitHub')) + I.ext + '</a></li>';
+  }
+
+  /* ===== 生态产品 ===== */
+  function linkBtn(l) {
+    return '<a class="btn btn-sm" href="' + esc(l.href) + '" target="_blank" rel="noopener">' + I.ext + esc(t(l.zh, l.en)) + '</a>';
+  }
+  function appCard(a, statusZh, statusEn) {
+    return '<article class="app reveal"><div class="app-top">' + appIco(a) + '<h4>' + esc(t(a.nameZh, a.nameEn)) + '</h4></div><p>' + esc(t(a.descZh, a.descEn)) + '</p>' +
+      '<div class="meta"><span class="chip chip-st">' + esc(t(statusZh, statusEn)) + '</span>' + (a.ver ? '<span class="chip chip-ver">' + esc(a.ver) + '</span>' : '') +
+      '<span class="chip">' + esc(t(a.plats, a.platsEn || a.plats)) + '</span></div><div class="app-acts">' + (a.links ? a.links.map(linkBtn).join('') : '') + '</div></article>';
+  }
+  function appIco(a, small) {
+    /* 有真实图标就用图标，没有的画线条图标，什么都没有就不占位 */
+    if (a.img) return '<img class="app-ico' + (small ? ' sm' : '') + '" src="' + a.img + '" alt="" width="48" height="48">';
+    if (!a.ico) return '';
+    return '<span class="app-ico glyph' + (small ? ' sm' : '') + '">' + pic(a.ico, small ? 20 : 24) + '</span>';
+  }
+function appRow(a) {
+    return '<article class="app-row"><div class="app-lead">' + appIco(a, true) + '<h4>' + esc(t(a.nameZh, a.nameEn)) + '</h4><p>' + esc(t(a.descZh, a.descEn)) + '</p></div>' +
+      '<div class="meta"><span class="chip chip-st">' + esc(t(a.statusZh, a.statusEn)) + '</span><span class="chip">' + esc(t(a.plats, a.platsEn || a.plats)) + '</span></div></article>';
+  }
+  function ecoHead(id, zh, en, cntZh, cntEn, subZh, subEn) {
+    return '<div class="eco-h"><h3 id="' + id + '">' + esc(t(zh, en)) + '</h3>' + (cntZh ? '<span class="mono">' + esc(t(cntZh, cntEn)) + '</span>' : '') + '</div>' +
+      (subZh ? '<p class="eco-sub">' + esc(t(subZh, subEn)) + '</p>' : '');
+  }
+  function renderEco() {
+    var el = document.getElementById('ecosystem-body');
+    if (!el) return;
+    var skills = 0;
+    SKILL_GROUPS.forEach(function (g) { skills += g.items.length; });
+    var out = [];
+    out.push('<section class="eco" aria-labelledby="eco-h1">' + ecoHead('eco-h1', '鸿蒙应用 · 已上架', 'HarmonyOS Apps · Live', HARMONY_LIVE.length + ' 款', HARMONY_LIVE.length + ' apps', '', '') +
+      '<div class="apps">' + HARMONY_LIVE.map(function (a) { return appCard(a, '已上架', 'Live'); }).join('') + '</div>' +
+      '<p class="eco-note">' + esc(t('深鲸自家的鸿蒙应用——深鲸互联、深鲸 Mobile（鲸伴）、律师端、企业法务工作台与电子证据工作台——安装入口都在本页', 'The DeepWhale HarmonyOS apps — Connect, Mobile (鲸伴), Lawyer, Legal Corp and Evidence Workbench — are all in the')) +
+      ' <a class="more" href="#download">' + esc(t('下载中心', 'Download Center')) + '</a>.</p></section>');
+    out.push('<section class="eco" aria-labelledby="eco-h2">' + ecoHead('eco-h2', '鸿蒙应用 · 开发中', 'HarmonyOS Apps · In Development', HARMONY_SOON.length + ' 款', HARMONY_SOON.length + ' apps',
+      '以下应用正在开发与备案中，尚未上架；上架后会更新到华为应用市场。', 'These apps are still in development or filing and are not released yet; they will appear in AppGallery once live.') +
+      '<div class="rows">' + HARMONY_SOON.map(appRow).join('') + '</div></section>');
+    out.push('<section class="eco" aria-labelledby="eco-h3">' + ecoHead('eco-h3', '面向企业与律所', 'For Teams and Firms', LEGAL.length + ' 款', LEGAL.length + ' products',
+      'AI 替人操作，企业要的是能交代：企业版把 AI 的每一步操作留档可查。律师端另有个人版与律所团队授权包，均按年授权。', 'When AI acts on people’s behalf, a company needs accountability: the enterprise edition keeps a record of every step. The Lawyer app comes as a personal licence or firm team packs, both licensed per year.') +
+      '<div class="apps">' + LEGAL.map(function (a) { return appCard(a, a.statusZh, a.statusEn); }).join('') + '</div></section>');
+    out.push('<section class="eco" aria-labelledby="eco-h4">' + ecoHead('eco-h4', '法律技能集（' + skills + ' 个 Skill）', 'Legal Skills (' + skills + ' skills)', 'MIT 开源', 'MIT licensed',
+      '全部 MIT 开源，Claude Code / Codex / Cursor / DSH 通用。带文书生成或导出 PDF 的 skill 需先装好 Python 依赖，再把文件夹复制到 ~/.claude/skills/。点任一技能看官网说明。',
+      'All MIT licensed and usable in Claude Code, Codex, Cursor or DSH. Skills that generate documents or export PDF need Python dependencies installed first; then copy the folder to ~/.claude/skills/. Select a skill to read its official page.') +
+      '<div class="skill-groups">' + SKILL_GROUPS.map(function (g) {
+        return '<div class="skill-group"><h4>' + esc(t(g.nameZh, g.nameEn)) + ' <span class="mono">' + g.items.length + '</span></h4><div class="skill-chips">' + g.items.map(function (s) {
+          return '<a class="skill-chip" href="https://deepwhale.org.cn/skills/' + s.slug + '.html" target="_blank" rel="noopener" title="' + esc(t(s.descZh, s.descEn)) + '">' + esc(t(s.nameZh, s.nameEn)) + '</a>' +
+            (s.flag || s.prop ? '<span class="mk">' + esc(s.flag ? t('旗舰', 'Flagship') : t('专有', 'Proprietary')) + '</span>' : '');
+        }).join('') + '</div></div>';
+      }).join('') + '</div>' +
+      '<div class="acts-row"><a class="btn" href="https://github.com/feely0208/feely0208/tree/main/legal-skills" target="_blank" rel="noopener">' + I.down + esc(t('获取全部 Skill', 'Get all skills')) + '</a>' +
+      '<a class="btn" href="https://deepwhale.org.cn/skills.html" target="_blank" rel="noopener">' + I.ext + esc(t('官网技能总览', 'All skills on the official site')) + '</a></div></section>');
+    el.innerHTML = out.join('');
+  }
+
+  /* ===== 常见问题 ===== */
+  function renderFaq() {
+    var el = document.getElementById('faq-list');
+    if (el) el.innerHTML = FAQ.map(function (f) {
+      return '<details><summary>' + esc(t(f.qZh, f.qEn)) + '</summary><p>' + t(f.aZh, f.aEn) + '</p></details>';
+    }).join('');
+  }
+
+    /* ============================================================
+   * 首屏发光粒子：鲸鱼 ↔ 光环 ↔ 字样 之间流动变形，会避开鼠标。
+   * 鲸鱼的取样蒙版来自 logo 原图的像素（构建时用 mask.py 压进页面）；字样是把文字
+   * 画在离屏画布上再取点。
+   * 画法优先用 WebGL：所有光点一次画完，再叠一层很宽、很淡的辉光，
+   * 上万颗粒子每帧也只占一两毫秒；没有 WebGL 时退回 Canvas 2D 少画一些。
+   * 全部在本机计算，不加载任何外部资源。
+   * ============================================================ */
+  /* 粒子只是装饰：万一它在某个浏览器上出错，不能连累下面的下载列表 */
+  try {
+  (function () {
+    var cv = document.getElementById('glow');
+    if (!cv || !cv.getContext) return;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var small = Math.min(window.innerWidth, window.innerHeight) < 720;
+    var weak = (navigator.hardwareConcurrency || 8) <= 4;
+    var DPR = weak ? 1.5 : 2;     /* 画布固定按两倍分辨率画，再交给浏览器缩放：不管几倍屏，颗粒大小都一致 */
+
+    /* ---------- 画法：aP 是每颗的位置 / 大小 / 透明度，aC 是颜色；同一批点画两遍，一遍光点、一遍宽而淡的辉光 ---------- */
+    var VS = 'attribute vec4 aP;attribute vec3 aC;uniform vec2 uRes;uniform float uScale;uniform float uGain;varying vec3 vC;varying float vA;' +
+      'void main(){vec2 p=aP.xy/uRes*2.0-1.0;gl_Position=vec4(p.x,-p.y,0.0,1.0);gl_PointSize=max(1.0,aP.z*uScale);vC=aC;vA=aP.w*uGain;}';
+    var FS = 'precision mediump float;varying vec3 vC;varying float vA;uniform float uSoft;' +
+      'void main(){float r=length(gl_PointCoord-0.5)*2.0;if(r>1.0)discard;' +
+      'float c=exp(-r*r*4.2)*(1.0-smoothstep(0.7,1.0,r));float h=exp(-r*r*2.6)*(1.0-smoothstep(0.55,1.0,r));' +
+      'float f=mix(c,h,uSoft)*vA;gl_FragColor=vec4(vC*f,f);}';
+    var GOPT = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' };
+    function getGL(c) { try { return c.getContext('webgl', GOPT) || c.getContext('experimental-webgl', GOPT); } catch (e) { return null; } }
+    function buildGL(g) {
+      function one(type, src) { var s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); return g.getShaderParameter(s, g.COMPILE_STATUS) ? s : null; }
+      var v = one(g.VERTEX_SHADER, VS), f = one(g.FRAGMENT_SHADER, FS);
+      if (!v || !f) return null;
+      var p = g.createProgram(); g.attachShader(p, v); g.attachShader(p, f); g.linkProgram(p);
+      return g.getProgramParameter(p, g.LINK_STATUS) ? p : null;
+    }
+    var gl = getGL(cv), prog = gl ? buildGL(gl) : null, ctx = null;
+    if (!gl || !prog) {
+      /* 没有 WebGL，或着色器编不过：这块画布可能已经绑了 WebGL 上下文，换一块新的走 2D */
+      gl = null; prog = null;
+      if (cv.parentNode) { var fresh = cv.cloneNode(false); cv.parentNode.replaceChild(fresh, cv); cv = fresh; }
+      ctx = cv.getContext('2d');
+      if (!ctx) return;
+    }
+    var N = gl ? (weak ? 6000 : small ? 9000 : 18000) : (small || weak ? 2600 : 5000), live = N;   /* live：帧率不够时逐级少画一些 */
+    /* 每颗粒的角色按序号分段：描边 / 身体 / 腹条与眼白 / 喷水 / 漂浮的微尘 */
+    var RIM1 = Math.round(N * .2), BODY1 = Math.round(N * .68), BELLY1 = Math.round(N * .83), SPOUT1 = Math.round(N * .88);
+
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 2; }
+
+    var KIND = new Uint8Array(N), SIZE = new Float32Array(N), ALP = new Float32Array(N), WT = new Float32Array(N);
+    var PH = new Float32Array(N), OM = new Float32Array(N), DELAY = new Float32Array(N), SCAT = new Float32Array(N), SW = new Float32Array(N);
+    var DX = new Float32Array(N), DY = new Float32Array(N), DZ = new Float32Array(N), DIST = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      /* 0 描边（冰白）1 身体上部（浅蓝）2 腹条与眼白（白）3 喷水（冰蓝）4 微尘（暖白）5 身体下部（深一点的蓝） */
+      var k = i < RIM1 ? 0 : i < BODY1 ? 1 : i < BELLY1 ? 2 : i < SPOUT1 ? 3 : 4;
+      KIND[i] = k;
+      /* 颗粒要小：细而不糊，密而不成团 */
+      SIZE[i] = k === 1 ? rnd(1.1, 1.8) : k === 4 ? rnd(.9, 1.5) : rnd(1.3, 2.1);
+      ALP[i] = k === 1 ? rnd(.4, .7) : k === 4 ? rnd(.2, .5) : rnd(.6, 1);
+      PH[i] = Math.random() * 6.283; OM[i] = rnd(.6, 1.6); SCAT[i] = rnd(6, 26); SW[i] = rnd(.2, .38);
+      var th = Math.random() * 6.283, ph = Math.acos(2 * Math.random() - 1);
+      DX[i] = Math.sin(ph) * Math.cos(th); DY[i] = Math.sin(ph) * Math.sin(th); DZ[i] = Math.cos(ph);
+    }
+    /* 绘制顺序打乱：帧率不够少画时，各角色按比例一起减少，不会先丢掉喷水和腹条 */
+    var PERM = new Uint32Array(N);
+    for (i = 0; i < N; i++) PERM[i] = i;
+    for (i = N - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, tmp = PERM[i]; PERM[i] = PERM[j]; PERM[j] = tmp; }
+
+    function mask(w, h, draw) {
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d', { willReadFrequently: true }); draw(g);
+      return { d: g.getImageData(0, 0, w, h).data, w: w, h: h };
+    }
+    /* 抖动网格取样：先数出蒙版的面积，按目标颗数定网格间距，再在每一格里随机取一点。
+       比纯随机均匀得多，不会一团一团；超出目标后随机替换已选中的点，不带位置偏向。 */
+    function take(m, n, map, wfn, arr, o) {
+      var d = m.d, w = m.w, h = m.h, area = 0, i, k = 0, r, p, px, py;
+      for (i = 3; i < d.length; i += 4) if (d[i] > 100) area++;
+      if (area) {
+        var g = Math.sqrt(area / n) * 1.02;
+        for (var y = g * .5; y < h; y += g) {
+          for (var x = g * .5; x < w; x += g) {
+            px = x + (Math.random() - .5) * g * .92; py = y + (Math.random() - .5) * g * .92;
+            if (px < 0 || py < 0 || px >= w || py >= h || d[(((py | 0) * w) + (px | 0)) * 4 + 3] < 90) continue;
+            p = map(px, py);
+            r = k < n ? k++ : (Math.random() * k) | 0;
+            if (r < n) { arr[o + r * 3] = p[0]; arr[o + r * 3 + 1] = p[1]; arr[o + r * 3 + 2] = p[2]; WT[r] = wfn(px, py); }
+          }
+        }
+      }
+      for (; k < n; k++) {                 /* 没取满：复制已取到的点并稍微错开 */
+        r = k ? (Math.random() * k) | 0 : 0;
+        arr[o + k * 3] = arr[o + r * 3] + rnd(-2, 2); arr[o + k * 3 + 1] = arr[o + r * 3 + 1] + rnd(-2, 2); arr[o + k * 3 + 2] = arr[o + r * 3 + 2]; WT[k] = WT[r];
+      }
+      return arr;
+    }
+    /* 取样是按行从上到下排的，而排在后面的粒子要去当微尘、不参与字形：
+       必须打散，否则文字最底下几行（比如 p 的下伸部）正好被抽走 */
+    function scramble(arr) {
+      for (var i = N - 1; i > 0; i--) {
+        var j = (Math.random() * (i + 1)) | 0, a = i * 3, b = j * 3, t;
+        t = arr[a]; arr[a] = arr[b]; arr[b] = t; t = arr[a + 1]; arr[a + 1] = arr[b + 1]; arr[b + 1] = t; t = arr[a + 2]; arr[a + 2] = arr[b + 2]; arr[b + 2] = t;
+      }
+    }
+
+    var HOME = new Float32Array(N * 3), T1 = new Float32Array(N * 3), T2 = new Float32Array(N * 3), HALO = new Float32Array(N * 3);
+    for (i = SPOUT1; i < N; i++) {
+      var ha = Math.random() * 6.283, hr = 400 + Math.random() * 180;
+      HALO[i * 3] = Math.cos(ha) * hr; HALO[i * 3 + 1] = Math.sin(ha) * hr * .8; HALO[i * 3 + 2] = (Math.random() - .5) * 200;
+    }
+
+    /* ---------- 字样：文字画在离屏画布上再取点 ---------- */
+    var FDISP = '-apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    function unit() { return 1; }
+    function takeText(str, px, arr) {
+      var k = 1;
+      var m = mask(1400, 460, function (g) {
+        g.font = '800 ' + px + 'px ' + FDISP; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+        g.fillText(str, 700, 230); k = Math.min(1, 900 / Math.max(1, g.measureText(str).width));
+      });
+      take(m, N, function (x, y) { return [(x - 700) * k, (y - 230) * k, (Math.random() - .5) * 26]; }, unit, arr, 0);
+      scramble(arr);
+    }
+    takeText('DeepWhale', 240, T1);
+    takeText('深鲸', 420, T2);
+
+    /* ---------- 光环：一个稍微侧过来、会自转的细环，外面散着一点星尘 ---------- */
+    var RA = new Float32Array(N), RR = new Float32Array(N), RZ = new Float32Array(N);
+    for (i = 0; i < N; i++) {
+      RA[i] = Math.random() * 6.283; RR[i] = 305 + gauss() * 28 + (Math.random() < .04 ? (Math.random() - .5) * 170 : 0); RZ[i] = gauss() * 20;
+    }
+    var CT = Math.cos(.5), ST = Math.sin(.5);
+    function from(arr) {
+      return function (i, t, o, halo) {
+        var s = (halo && i >= SPOUT1) ? HALO : arr, j = i * 3;
+        o[0] = s[j]; o[1] = s[j + 1]; o[2] = s[j + 2];
+      };
+    }
+    function ringAt(i, t, o) {
+      if (i >= SPOUT1) { var j = i * 3; o[0] = HALO[j]; o[1] = HALO[j + 1]; o[2] = HALO[j + 2]; return; }
+      var a = RA[i] + t * .22, y = Math.sin(a) * RR[i], z = RZ[i];
+      o[0] = Math.cos(a) * RR[i]; o[1] = y * CT - z * ST; o[2] = y * ST + z * CT;
+    }
+
+    /* ---------- 鲸鱼：取样蒙版来自 logo 原图的像素 ----------
+       不做矢量描摹——描摹会把细长的尾巴压成没有宽度的线。蒙版由 mask.py 从 assets/icon.png 按颜色分类后
+       压成一串数据（构建时注入）：0 其他 / 1 深色（身体）/ 2 浅蓝（喷水）。运行时只解码、不读图片像素，
+       因为直接打开本地文件时浏览器不允许读。
+       被身体围住的白 = 腹条与眼白；身体里离边缘 4 像素以内的一圈单独作为描边 */
+    var WK = 1.8, CXW = 265.5, CYW = 217.5;     /* 图标像素 → 舞台坐标：放大 1.8 倍，按外接框中心来居中 */
+    function wmap(thin) { return function (x, y) { return [(x - CXW) * WK, (y - CYW) * WK, (Math.random() - .5) * (thin ? 22 : 90)]; }; }
+    function bodyShade(x, y) { return 1 - .62 * Math.min(1, Math.max(0, (y - 118) / 266)); }    /* 上亮下暗，做出体积 */
+    function rimShade(x, y) { return 1 - .28 * (y / 480); }
+    function layer(flags, n, S) {                /* 0/1 位图 → take() 要的 RGBA 蒙版（只写透明度） */
+      var d = new Uint8ClampedArray(n * 4);
+      for (var i = 0; i < n; i++) if (flags[i]) d[i * 4 + 3] = 255;
+      return { d: d, w: S, h: S };
+    }
+    var MASK = '512:QAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBAAjoDgBgSAKA534DAAg6duEx1oVHUhadGF5z4YnNhmcyGhy4anJhuciG5yIbnIhaACBRyYRgDgKASA5yYOnigyeaDJ54KnqgqeuCh64Jntgke2CR7oJHugie+CB8IIHvgie+CB8IIHvggfCCJ74IHxgefGB58YHnwggfCCB8IIHwggfGB58YHnygefCCB8IIHwggfCCB8IIHxgefGCB8YIHwggfCCB8IIHwggfCCB8YHnxggfGCB8YIHwggfCCB8IIHwggfCCB8YHnxgifCCJ8IIHxggfCCB8IIHwggfCCB8IIHxgefGCJ8IInwgifGCB8YHnwggfCCB8IIHwggfGB58YHnygifCCJ8IInygefGB58YHnxggfCCB8IIHwgefGB4KUQmngaCFGZn4GAaSCZmBIFkmGWgKBRKhpkumeTIZhNRkU4mLTuYVPhgVAl7UOXVRgy0AikUgMhAQolKjEQGKBTIwkBieU6L9Agm1RC9QGJtUoukCCZVSLhAgl1Wi2QIJVWIs0CCVVoLFAgk1cCuQKJFXgrECiQV+KpAgkFhCnQKI5YopkCiNWQKNAwjFlihQKItZ4n0CiKWkJxAwiVqCbQMIha4mEDCIW0JZAwh1uCVQMIVcAkkDCFXGJBAwhFyiOQOINdAjEDCDXWIpAwgl2iIQOIFeAhkDiAXkIRA4gF6iCQOH9fAgEDh+X0H5A4fl+h8QOH1f4e0Dh8YEHhA4fGCB3QOHxgwdEEB7YSHJBAemFhxQOHphwbkEB5YgG1BAeGJhqQQHhioaUEB3YwGdBAd2MhlQQHdjgY0EB2Y8GFBIdWQhfQSHRkYXkEB1ZIFxBIdGThaQSHNlIWEEhzZWFdBIcmWhWQSHJlwVEFBxZiFJBIcWZhQQUHBmoT0FBwZqE5BQcGbhNQUG9nITEFBuZ2EpBQb2eBJQUG5JoEVvhHQWG1JIG1thGQWG1IoI1sBEQWG1IgKFqhEQWGxIQLVqBDQWGtIIMVphBQWGxIANFpBAQWGtH4N1og/QYGpH4OVog+QYGpHwPFoA8QYGpHwAUBA6WeDxBgaUjA4WeDtBgaUkA2WgDlBgaUlA2WgDhBgaEmA2WeDdBoaEmg1WgDZBoZ0nA2WgDRBoaEng1WgDRBoZ0oA1WiDJBwZkog1WkDFBwZkog1WkDBBwZkpA1WmC9BwZkpA1WmC5B4ZUpg1WoC1BwZUpg2WqCtB4ZUpg1WsCtB4ZEpg2WuClCAZEpA2WyChB4ZEpA2W0CdCAZEog3W2CZCAY0lABQEDpboJEIhiSYDxbwI0IhjSaDpcAIkIhiSeDdcYIEJBiSiDRcoH0JBhSmDFc4HkJBiSqC1dQHEJhhSyChdoG0JhhS2CNeIGUKBhS+BxegGEKBhTKBFfYFkKhhbmBRCwYG6gTQsGBuwEULBgbyA5C4YG9ALQyGBvgB0NhfdAF9z4YHPhfdAF90AX3Phgc+GBz4X3QBfdAF9z4YHPhgc+GBz4YHPhhc8GFzoYnOhic6GNzgY3OBjc4GRzQZXNBmcyGdzAZ3MBocuGlywanKhqQoAJvwa0JAFb2G1CICG8BuQeAxuob0HAPbkHBBgEm4BxQWBVtockEgZbUHNBAHGzh0QMB9sodkCAibEHdAgJGvh4QICZrgeUCgma0HpAoKGrh7QKCpqgfECgsaiH1AoLWnh+QKC9pofkCgxaUH9AoM10gBS4H9AwNlwgHS0IBA4OFsgNSwIFA4O1pASSsIJA4PllAYSoINA4QVhAeSkIRA4RFdgjSiIRA4R1ZgpSeIVA4SlVgvSaIZA4TVSA0SWIdA4UFOA6SSIdBIUlKBASQIdBIVVGhFSMIhBIWFChLSIIlBIW0+hRSEIpBIXk7BVSEIpBIYU3BYSGItBIZEzBaSKIxBIZ0vhbSOI1BIakrhdSUI1BQbEnhfSYI5BQb0kBgScI9BQckgBiSiI9BQdUcBkSmJBBQeEYhlSqJFBQe0UhnSwJFBQfkQhpS0JNBIgUNBqS4JRBIhEJBsS+JRBQhkFBuTCJVBQiUBhvTGJZBQ+URAUReJdBI9kPgdRWJhBI80OgjRSJlBI8ENgpRQJpBA7UNAuRMJtBI6UMgzRIJ1Bg4ENA4RGJ1B410OA8REJ9CQzkOhBRCJ9CwxUPBFRAKFDIu0QhIQ+KNDgskRBNQ8KND4qUSBRQ6KVEQoETBUQ6KZEol0ThYQ4KhFAjUVBbQ2KpFYhEWBeQ2KxFge0XBiQ0K5F4ckYBlQ0LBGIaUYhpQyLJGgX0aBsQwLVGwVkahwQwLdG4TUcBzQuLpHIREch3QuLxHYO0dh6QsMBHgMUeh+QsMJHwKEfiBQqMZHwH0giFQqMhIAFkhiIQoMxIIDUiCLQoNBIQA0jCPQoNNQok0JjXT+JZCY207iaQkOBN4nUJjkTMKJCQ6UvCmQkO9KYq0Ij1SSLBCI/Udi1QiQdFQvUIHwQgfBB58EIHwQefFB58UHHxQefFBx8kHHyQafJBp80GnzQYfNBp80GH0QYfRBZ9EFn1QWfVBR9kFH1QUfZBJ90En3QQfdBB+EDn5QMfpAx+kCH9QEgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAQAgBACAEAIAM+A';
+    function whaleLayers() {
+      var cut = MASK.indexOf(':'), S = +MASK.slice(0, cut), bin = atob(MASK.slice(cut + 1));
+      var n = S * S, i = 0, bit = 0, tk = 0, cls = new Uint8Array(n), x, y, d, v, xx, yy;
+      while (i < n) {                        /* 每个游程 11 位：类别 × 513 +（长度 − 1） */
+        for (tk = 0, d = 0; d < 11; d++, bit++) tk = tk << 1 | ((bin.charCodeAt(bit >> 3) >> (7 - (bit & 7))) & 1);
+        for (d = tk % 513 + 1; d--; i++) cls[i] = (tk / 513) | 0;
+      }
+      var body = new Uint8Array(n), spout = new Uint8Array(n), white = new Uint8Array(n);
+      for (i = 0; i < n; i++) { if (cls[i] === 1) body[i] = 1; else if (cls[i] === 2) spout[i] = 1; else white[i] = 1; }
+      /* 从四边出发，沿着"不是身体"的像素泛洪：泡不到的白才是腹条与眼白 */
+      var out = new Uint8Array(n), stack = [];
+      var go = function (j) { if (!out[j] && !body[j]) { out[j] = 1; stack.push(j); } };
+      for (i = 0; i < n; i++) if (i < S || i >= n - S || i % S === 0 || i % S === S - 1) go(i);
+      while (stack.length) {
+        i = stack.pop(); x = i % S; y = (i / S) | 0;
+        if (x > 0) go(i - 1); if (x < S - 1) go(i + 1); if (y > 0) go(i - S); if (y < S - 1) go(i + S);
+      }
+      /* 描边 = 身体去掉"内部"：内部先横后竖各做一次方形腐蚀（半径 4 像素） */
+      var R = 4, tmp = new Uint8Array(n), rim = new Uint8Array(n);
+      for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+        for (v = 1, d = -R; d <= R; d++) { xx = x + d; if (xx < 0 || xx >= S || !body[y * S + xx]) { v = 0; break; } }
+        tmp[y * S + x] = v;
+      }
+      for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+        for (v = 1, d = -R; d <= R; d++) { yy = y + d; if (yy < 0 || yy >= S || !tmp[yy * S + x]) { v = 0; break; } }
+        rim[y * S + x] = body[y * S + x] && !v;
+      }
+      for (i = 0; i < n; i++) white[i] = white[i] && !out[i];
+      return { body: layer(body, n, S), rim: layer(rim, n, S), white: layer(white, n, S), spout: layer(spout, n, S) };
+    }
+
+    /* ---------- 颜色：冰白 / 浅蓝 / 白 / 冰蓝 / 暖白 / 深一点的蓝 ---------- */
+    var RGB = [[242, 247, 255], [176, 209, 255], [255, 255, 255], [206, 228, 255], [255, 206, 150], [128, 168, 250]];
+    var COL = new Uint8Array(N * 3), PK = new Uint8Array(N), n;
+    /* 2D 回退用的光点贴图：每种颜色按 1–12 像素各画一张（中心实、边缘散），画的时候不再缩放 */
+    var SPR = gl ? null : RGB.map(function (c) {
+      var rgb = c.join(','), out = [null];
+      for (var q = 1; q <= 12; q++) {
+        var s = document.createElement('canvas'); s.width = s.height = q;
+        var g = s.getContext('2d'), h = q / 2, r = g.createRadialGradient(h, h, 0, h, h, h);
+        r.addColorStop(0, 'rgba(' + rgb + ',1)'); r.addColorStop(.5, 'rgba(' + rgb + ',.5)'); r.addColorStop(1, 'rgba(' + rgb + ',0)');
+        g.fillStyle = r; g.fillRect(0, 0, q, q); out.push(s);
+      }
+      return out;
+    });
+
+    /* ---------- WebGL：每帧把位置 / 大小 / 透明度整块传过去，两次 drawArrays 画完 ---------- */
+    var BUF = new Float32Array(N * 4), bufP = null, ready = !gl, lost = false, uRes, uScale, uGain, uSoft;
+    function glSetup() {
+      if (!prog && !(prog = buildGL(gl))) return false;
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(prog);
+      uRes = gl.getUniformLocation(prog, 'uRes'); uScale = gl.getUniformLocation(prog, 'uScale');
+      uGain = gl.getUniformLocation(prog, 'uGain'); uSoft = gl.getUniformLocation(prog, 'uSoft');
+      var aP = gl.getAttribLocation(prog, 'aP'), aC = gl.getAttribLocation(prog, 'aC');
+      bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, N * 16, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 16, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, COL, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 3, gl.UNSIGNED_BYTE, true, 0, 0);
+      ready = true;
+      return true;
+    }
+    function drawGL(count, soft) {
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform2f(uRes, cv.width, cv.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferSubData(gl.ARRAY_BUFFER, 0, BUF.subarray(0, count * 4));
+      gl.uniform1f(uScale, 1); gl.uniform1f(uGain, 1); gl.uniform1f(uSoft, 0); gl.drawArrays(gl.POINTS, 0, count);            /* 光点 */
+      gl.uniform1f(uScale, 4.5); gl.uniform1f(uGain, .055 * (1 - soft)); gl.uniform1f(uSoft, 1); gl.drawArrays(gl.POINTS, 0, count);   /* 辉光：同一批点画大、画淡，散开成光晕 */
+    }
+    function draw2D(count) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height); ctx.globalCompositeOperation = 'lighter';
+      for (var k = 0; k < count; k++) {
+        var o = k * 4, q = BUF[o + 2] < 1.5 ? 2 : BUF[o + 2] > 10.5 ? 11 : (BUF[o + 2] + 1.5) | 0;
+        ctx.globalAlpha = Math.min(1, BUF[o + 3]); ctx.drawImage(SPR[PK[k]][q], BUF[o] - q / 2, BUF[o + 1] - q / 2);
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+
+    /* ---------- 动画 ---------- */
+    var shapes = null, bright = null, built = false;
+    var fromIdx = 0, toIdx = 0, mt = 1, holdUntil = 0, last = 0, HOLD = 4000, MORPH = 2100, frames = 0, ema = 16.7;
+    var mx = -1e4, my = -1e4, rx = 0, ry = 0, trx = 0, try_ = 0, R = 78;
+    var OX = new Float32Array(N), OY = new Float32Array(N), VX = new Float32Array(N), VY = new Float32Array(N);
+    var A = [0, 0, 0], B = [0, 0, 0];
+    var running = false, raf = 0, inView = true, paused = false, hidden = false, paintMotion;
+    function reduced() { return !!(mq && mq.matches); }
+
+    /* 开始一次变形：按离中心的远近分批出发，由内向外一圈圈流动过去；每颗在路上只花半个周期 */
+    function begin(ts) {
+      fromIdx = toIdx; toIdx = (toIdx + 1) % shapes.length; mt = 0; holdUntil = ts + MORPH + HOLD;
+      var t = ts / 1000, maxD = 1, d, n;
+      for (n = 0; n < N; n++) { shapes[fromIdx](n, t, A, true); d = A[0] * A[0] + A[1] * A[1]; DIST[n] = d; if (d > maxD) maxD = d; }
+      for (n = 0; n < N; n++) DELAY[n] = Math.sqrt(DIST[n] / maxD) * .5;
+    }
+
+    function frame(ts) {
+      raf = 0;
+      var dt = ts - (last || ts), t = ts / 1000; last = ts;
+      if (mt >= 1 && ts >= holdUntil) begin(ts);
+      if (mt < 1) mt = Math.min(1, mt + dt / MORPH);
+      var morphing = mt < 1, k16 = Math.min(3, dt / 16.7);
+      /* 节奏：跟随鼠标约半秒到位（按帧时长折算，高刷屏不会变快），推开的光点约四分之一秒归位、不回弹 */
+      var follow = 1 - Math.pow(.9, k16), damp = Math.pow(.6, k16), back = Math.pow(.8, k16);
+      if (++frames > 40) {                     /* 持续掉帧就少画一些，优先保住流畅 */
+        ema += (Math.min(dt, 100) - ema) * .04;
+        if (ema > 28 && live > 2500) { live = Math.round(live * .85); ema = 21; }
+      }
+      rx += (trx - rx) * follow; ry += (try_ - ry) * follow;
+      var yaw = ry + Math.sin(t * .3) * .05, pitch = rx + Math.cos(t * .23) * .03;
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+      var sc = cv.width / 1000;
+      var cxp = cv.width / 2, cyp = cv.height / 2, reach = R * DPR, reach2 = reach * reach, gain = bright[toIdx];
+      for (var n = 0; n < live; n++) {
+        var i = PERM[n], o = n * 4;
+        shapes[toIdx](i, t, A, true);
+        var x, y, z, dim;
+        if (morphing) {
+          shapes[fromIdx](i, t, B, true);
+          var u = (mt - DELAY[i]) / .5;
+          /* 缓入缓出：从旧形状里慢慢流出、再慢慢落入新形状，速度峰值只有匀速的一倍半，不会先冲一下再蹭到位 */
+          var e = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+          var arc = Math.sin(Math.PI * e), s = arc * SCAT[i];
+          x = B[0] + (A[0] - B[0]) * e + DX[i] * s; y = B[1] + (A[1] - B[1]) * e + DY[i] * s; z = B[2] + (A[2] - B[2]) * e + DZ[i] * s;
+          /* 弧线：整幅画面在途中拧过去再拧回来，像水流旋转，而不是直线炸开 */
+          var th = SW[i] * arc, ct = Math.cos(th), st = Math.sin(th), xr = x * ct - y * st;
+          y = x * st + y * ct; x = xr; dim = 1 - .25 * arc;
+        } else { x = A[0]; y = A[1]; z = A[2]; dim = 1; }
+        x += Math.sin(t * .9 + PH[i]) * 1; y += Math.cos(t * .7 + PH[i] * 1.7) * 1;
+        /* 随鼠标轻微转动的透视 */
+        var x1 = x * cy + z * sy, z1 = z * cy - x * sy, y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+        var pp = 760 / (760 + z2), px = cxp + x1 * pp * sc, py = cyp + y1 * pp * sc;
+        /* 鼠标避让：推开后在阻尼作用下归位 */
+        var dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy;
+        if (d2 < reach2 && d2 > .01) { var d = Math.sqrt(d2), f = 1 - d / reach; f = f * f * 3.4 * k16; VX[i] += dx / d * f; VY[i] += dy / d * f; }
+        VX[i] *= damp; VY[i] *= damp;
+        OX[i] = (OX[i] + VX[i] * k16) * back; OY[i] = (OY[i] + VY[i] * k16) * back;
+        /* 细微的闪烁；远一点的光点更小更暗；小于一像素半的按面积折算成亮度 */
+        var tw = .92 + .08 * Math.sin(t * OM[i] + PH[i]), sd = SIZE[i] * pp * DPR, al = ALP[i] * tw * pp * pp * gain * dim;
+        if (sd < 1.6) { var q = sd / 1.6; al *= q * q; sd = 1.6; }
+        BUF[o] = px + OX[i]; BUF[o + 1] = py + OY[i]; BUF[o + 2] = sd; BUF[o + 3] = al;
+      }
+      if (gl) { if (!ready && !glSetup()) { stop(); return; } drawGL(live, morphing ? Math.sin(Math.PI * mt) * .5 : 0); } else draw2D(live);
+      if (running) raf = requestAnimationFrame(frame);
+    }
+    function start() { if (!built || running || reduced() || paused || !inView || hidden || lost) return; running = true; last = 0; raf = requestAnimationFrame(frame); }
+    function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    function still() { if (!built) return; holdUntil = Infinity; mt = 1; fromIdx = 0; toIdx = 0; frames = 0; last = 0; frame(16); }   /* 减少动效时只画一帧鲸鱼 */
+
+    function size() {
+      if (!built) return;
+      var r = cv.getBoundingClientRect();
+      var w = Math.round(r.width * DPR), h = Math.round(r.height * DPR);
+      if (w > 0 && h > 0 && (w !== cv.width || h !== cv.height)) {
+        cv.width = w; cv.height = h;
+        if (!running) still();
+      }
+    }
+
+    /* ---------- 搭建形状，然后开跑 ---------- */
+    function setup() {
+      try {
+        var L = whaleLayers();
+        {
+          take(L.rim, RIM1, wmap(true), rimShade, HOME, 0);
+          for (var i = 0; i < RIM1; i++) ALP[i] *= WT[i];
+          take(L.body, BODY1 - RIM1, wmap(false), bodyShade, HOME, RIM1 * 3);
+          for (i = 0; i < BODY1 - RIM1; i++) { ALP[RIM1 + i] *= WT[i]; if (WT[i] < .7) KIND[RIM1 + i] = 5; }
+          take(L.white, BELLY1 - BODY1, wmap(true), unit, HOME, BODY1 * 3);
+          take(L.spout, SPOUT1 - BELLY1, wmap(true), unit, HOME, BELLY1 * 3);
+        }
+        shapes = [from(HOME), ringAt, from(T1), from(T2)]; bright = [1, 1, 1.25, 1.25];
+        var c;
+        for (i = 0; i < N; i++) { c = RGB[KIND[i]]; COL[i * 3] = c[0]; COL[i * 3 + 1] = c[1]; COL[i * 3 + 2] = c[2]; }
+        for (n = 0; n < N; n++) PK[n] = KIND[PERM[n]];
+        built = true;
+
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (e) { inView = e[0].isIntersecting; if (inView) start(); else stop(); }, { rootMargin: '120px' }).observe(cv);
+        }
+        document.addEventListener('visibilitychange', function () { hidden = document.hidden; if (hidden) stop(); else start(); });
+        if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (reduced()) { stop(); still(); } else start(); });
+        if (gl) {
+          /* 显卡驱动重置时上下文会丢：丢了就停，恢复了重建后再画 */
+          cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; prog = null; ready = false; stop(); }, false);
+          cv.addEventListener('webglcontextrestored', function () { lost = false; start(); }, false);
+        }
+
+        /* 暂停 / 播放按钮 */
+        var btn = document.getElementById('motion');
+        paintMotion = function () {
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', String(paused));
+          btn.innerHTML = pic(paused ? 'play' : 'pause', 16) + esc(t(paused ? '播放动效' : '暂停动效', paused ? 'Play motion' : 'Pause motion'));
+        };
+        if (btn) {
+          if (reduced()) btn.hidden = true;
+          btn.addEventListener('click', function () { paused = !paused; if (paused) stop(); else start(); paintMotion(); });
+        }
+
+        /* 鼠标：靠近的光点被推开，整个舞台随鼠标轻微转动 */
+        var host = document.getElementById('hero');
+        if (host) {
+          host.addEventListener('pointermove', function (e) {
+            var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+            if (x < -80 || y < -80 || x > r.width + 80 || y > r.height + 80) { mx = my = -1e4; return; }
+            mx = x * DPR; my = y * DPR;
+            trx = -(y / r.height - .5) * .3; try_ = (x / r.width - .5) * .42;
+          });
+          host.addEventListener('pointerleave', function () { mx = my = -1e4; trx = 0; try_ = 0; });
+        }
+        window.addEventListener('resize', size);
+
+        size();
+        paintMotion();
+        if (reduced()) still();
+        else { holdUntil = performance.now() + HOLD; start(); }
+      } catch (e2) {
+        if (window.console && console.error) console.error(e2);
+      }
+    }
+    setup();
+  })();
+  } catch (e) {
+    if (window.console && console.error) console.error(e);
+  }
+
+
+  /* ===== 进场、导航高亮、卡片冷光 ===== */
+  var nav = document.getElementById('nav'), hero = document.getElementById('hero'), tick = 0;
+  var toTop = document.getElementById('totop'), main = document.getElementById('top');
+  function onScroll() {
+    if (tick) return;
+    tick = requestAnimationFrame(function () {
+      tick = 0;
+      var y = window.scrollY;
+      nav.classList.toggle('on', y > 24);
+      /* 带一点回差，不会在临界高度来回闪 */
+      if (toTop) { if (y > 560) toTop.classList.add('on'); else if (y < 360) toTop.classList.remove('on'); }
+      if (hero && !REDUCED) hero.style.setProperty('--sy', Math.min(y, 900) + 'px');
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 回到顶部：点一下平滑滚回首屏，键盘焦点也跟着回到页面开头 */
+  if (toTop && main) {
+    toTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+      main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
+    });
+  }
+
+  var navLinks = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.nav nav a'), function (a) { navLinks[a.getAttribute('href').slice(1)] = a; });
+  function mark(id, on) {
+    Object.keys(navLinks).forEach(function (k) {
+      if (on && k === id) navLinks[k].setAttribute('aria-current', 'true');
+      else if (!on && k === id) navLinks[k].removeAttribute('aria-current');
+      else if (on && k !== id) navLinks[k].removeAttribute('aria-current');
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var spy = new IntersectionObserver(function (es) { es.forEach(function (e) { if (navLinks[e.target.id]) mark(e.target.id, e.isIntersecting); }); }, { rootMargin: '-45% 0px -50% 0px' });
+    ['download', 'products', 'features', 'plugins', 'ecosystem', 'faq'].forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+
+  /* 进场：只对支持 IntersectionObserver 且没有要求减少动效的访客启用，其余直接显示 */
+  var io = null;
+  if ('IntersectionObserver' in window && !REDUCED) {
+    document.documentElement.classList.add('js');
+    io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    });
+  }
+  function reveal(scope, instant) {
+    Array.prototype.forEach.call((scope || document).querySelectorAll('.reveal:not(.in)'), function (el) {
+      if (!io || instant) el.classList.add('in'); else io.observe(el);
+    });
+  }
+  reveal(document, false);
+
+  var spTick = 0, spEl = null, spX = 0, spY = 0;
+  document.addEventListener('pointermove', function (e) {
+    spEl = e.target && e.target.closest ? e.target.closest('.card,.tile,.feat,.prod,.app,.skill,.plug,.prodcard') : null;
+    if (!spEl || spTick) return;
+    spX = e.clientX; spY = e.clientY;
+    spTick = requestAnimationFrame(function () {
+      spTick = 0;
+      if (!spEl) return;
+      var r = spEl.getBoundingClientRect();
+      spEl.style.setProperty('--mx', (spX - r.left) + 'px'); spEl.style.setProperty('--my', (spY - r.top) + 'px');
+    });
+  }, { passive: true });
+
+  /* 安装说明展开时把卡片抬到最上层，浮层不会被下面的内容盖住（toggle 事件不冒泡，用捕获） */
+  document.addEventListener('toggle', function (e) {
+    var el = e.target, tile = el && el.closest ? el.closest('.tile') : null;
+    if (tile) tile.classList.toggle('note-open', el.open);
+  }, true);
+
+  /* Windows 访客才显示 Defender 误报说明 */
+  if (/Windows/i.test(navigator.userAgent || '')) { var wn = document.getElementById('win-note'); if (wn) wn.hidden = false; }
+
+  /* ===== 切换语言：静态文案按 data-zh / data-en 换，列表整体重画 ===== */
+  function applyLang() {
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zh]'), function (el) {
+      var v = LANG === 'zh' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+      if (/<[a-z\/]/i.test(v)) el.innerHTML = v; else el.textContent = v;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === LANG));
+    });
+    if (toTop) toTop.setAttribute('aria-label', t('回到顶部', 'Back to top'));
+    renderPlats(); renderPick(); renderSheet(); renderProducts(); renderFeatures(); renderPlugins(); renderEco(); renderFaq();
+    reveal(document.getElementById('sheet'), true); reveal(document.getElementById('products-grid'), true);
+    reveal(document.getElementById('features-grid'), true); reveal(document.getElementById('plugins-grid'), true);
+    reveal(document.getElementById('ecosystem-body'), true);
+    paintMotion();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) {
+    b.addEventListener('click', function () {
+      LANG = b.getAttribute('data-lang');
+      try { localStorage.setItem('dw_lang', LANG); } catch (e) { /* 存不进去也不影响本次切换 */ }
+      applyLang();
+    });
+  });
+  applyLang();
+})();
+</script>
+</body>
+</html>
